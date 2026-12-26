@@ -29,6 +29,8 @@ cd bloodshot
 BLOODSHOT_SPP=8 ./target/stadtmusikanten --set lang=en --size 960x540 --scale 1 --stills stills --at f1560,f2172
 ```
 
+The bloody picture on the page is the same program with `--set blood=on --stills stills --at f1555`, without `--size`. The films never use that setting.
+
 Do not pass `--size` to the final render. The captions are laid out for the film's own size.
 
 ## Two languages
@@ -63,6 +65,7 @@ Mix German before English: the English clock is set against the German lines. Ne
 | `film/sets.blood` | ground, sky, trees, mill, house, signpost |
 | `film/shots.blood` | cuts, light, walking and leaping |
 | `film/journey.blood`, `dog_scene.blood`, `night.blood`, `credits.blood` | the scenes |
+| `film/gore.blood` | the bloody version of the march, for the page |
 | `film/tongue.blood` | what a language brings: words, clock, mouths |
 | `film/deutsch.blood`, `english.blood` | the texts on screen |
 | `film/voices_de.blood`, `voices_en.blood` | clock and mouths, measured from the recordings |

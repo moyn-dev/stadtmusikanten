@@ -204,7 +204,37 @@ fn lids(mut g: bloodshot.Geometry3D, coat: bloodshot.V3, ball: Blob, pupil: Blob
     carve(mut g, move blobs, cell)?
 }
 
-pub fn donkey(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
+/// Bloodshot eyes, for the bloody version: red veins from the rim to the pupil. They sit where the lids would.
+fn sore_eyes(mut g: bloodshot.Geometry3D, ball: Blob, pupil: Blob, cell: f32) -> bloodshot.MeshId fails { bloodshot.Error } {
+    let blobs: Vec<Blob> = []
+    let red = rgb(190u8, 6u8, 10u8)
+    let bird = ball.ra == pupil.ra
+    let r = ball.ra * (if bird { 1.7 } else { 1.12 })
+    let look = pupil.a.add(pupil.b).mul(0.5).sub(ball.a)
+    let out = (if bird { v(0.3, 0.0, 1.0) } else { look }).unit()
+    let up = v(0.0, 1.0, 0.0)
+    let side = up.cross(out).unit()
+    let lift = out.cross(side)
+    for z in [1.0f32, -1.0f32] {
+        blobs.push(Blob { a: across(z, ball.a), b: across(z, ball.a), ra: r, rb: r, ink: rgb(250u8, 206u8, 196u8) })
+        for i in 0..11 {
+            let k = i.to_f32()
+            let turn = k * 0.5712
+            let ray = side.mul(std.f32.cos(turn)).add(lift.mul(std.f32.sin(turn)))
+            let bend = side.mul(std.f32.cos(turn + 0.5)).add(lift.mul(std.f32.sin(turn + 0.5)))
+            let rim = ball.a.add(ray.mul(r))
+            let mid = ball.a.add(bend.mul(0.72 * r)).add(out.mul(0.70 * r))
+            blobs.push(Blob { a: across(z, rim), b: across(z, mid), ra: 0.13 * r, rb: 0.05 * r, ink: red, only_paint: true })
+        }
+        let eye = ball.a.add(out.mul(0.78 * r))
+        blobs.push(Blob { a: across(z, eye), b: across(z, eye), ra: 0.60 * r, rb: 0.60 * r, ink: red, only_paint: true })
+        let dot = ball.a.add(out.mul(0.92 * r))
+        blobs.push(Blob { a: across(z, dot), b: across(z, dot), ra: 0.27 * r, rb: 0.27 * r, ink: BLACK })
+    }
+    carve(mut g, move blobs, cell * 0.6)?
+}
+
+pub fn donkey(mut g: bloodshot.Geometry3D, gory: bool) -> Toy fails { bloodshot.Error } {
     let coat = rgb(118u8, 128u8, 146u8)
     let dark = rgb(52u8, 54u8, 66u8)
     let pale = rgb(232u8, 220u8, 198u8)
@@ -247,12 +277,12 @@ pub fn donkey(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     Toy {
         body: carve(mut g, move body, 0.017)?, head: carve(mut g, move head, 0.011)?, jaw: carve(mut g, move jaw, 0.011)?
         leg: carve(mut g, move leg, 0.013)?, tail: carve(mut g, move tail, 0.012)?
-        lids: lids(mut g, coat, Blob { a: v(0.17, 0.08, 0.16), b: v(0.17, 0.08, 0.16), ra: 0.078, rb: 0.078, ink: pale }, Blob { a: v(0.198, 0.075, 0.205), b: v(0.198, 0.075, 0.205), ra: 0.046, rb: 0.046, ink: BLACK }, 0.007)?
+        lids: if gory { sore_eyes(mut g, Blob { a: v(0.17, 0.08, 0.16), b: v(0.17, 0.08, 0.16), ra: 0.078, rb: 0.078, ink: pale }, Blob { a: v(0.198, 0.075, 0.205), b: v(0.198, 0.075, 0.205), ra: 0.046, rb: 0.046, ink: BLACK }, 0.007)? } else { lids(mut g, coat, Blob { a: v(0.17, 0.08, 0.16), b: v(0.17, 0.08, 0.16), ra: 0.078, rb: 0.078, ink: pale }, Blob { a: v(0.198, 0.075, 0.205), b: v(0.198, 0.075, 0.205), ra: 0.046, rb: 0.046, ink: BLACK }, 0.007)? }
         at: Limbs { front: v(0.42, 1.06, 0.2), back: v(-0.58, 1.06, 0.2), neck: v(0.93, 2.04, 0.0), jaw: v(0.2, -0.17, 0.0), tail: v(-0.93, 1.36, 0.0) }
     }
 }
 
-pub fn dog(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
+pub fn dog(mut g: bloodshot.Geometry3D, gory: bool) -> Toy fails { bloodshot.Error } {
     let coat = rgb(150u8, 92u8, 48u8)
     let dark = rgb(84u8, 46u8, 26u8)
     let pale = rgb(238u8, 222u8, 192u8)
@@ -289,12 +319,12 @@ pub fn dog(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     Toy {
         body: carve(mut g, move body, 0.012)?, head: carve(mut g, move head, 0.009)?, jaw: carve(mut g, move jaw, 0.009)?
         leg: carve(mut g, move leg, 0.009)?, tail: carve(mut g, move tail, 0.009)?
-        lids: lids(mut g, coat, Blob { a: v(0.17, 0.12, 0.105), b: v(0.17, 0.12, 0.105), ra: 0.06, rb: 0.06, ink: pale }, Blob { a: v(0.198, 0.122, 0.132), b: v(0.198, 0.122, 0.132), ra: 0.034, rb: 0.034, ink: BLACK }, 0.0055)?
+        lids: if gory { sore_eyes(mut g, Blob { a: v(0.17, 0.12, 0.105), b: v(0.17, 0.12, 0.105), ra: 0.06, rb: 0.06, ink: pale }, Blob { a: v(0.198, 0.122, 0.132), b: v(0.198, 0.122, 0.132), ra: 0.034, rb: 0.034, ink: BLACK }, 0.0055)? } else { lids(mut g, coat, Blob { a: v(0.17, 0.12, 0.105), b: v(0.17, 0.12, 0.105), ra: 0.06, rb: 0.06, ink: pale }, Blob { a: v(0.198, 0.122, 0.132), b: v(0.198, 0.122, 0.132), ra: 0.034, rb: 0.034, ink: BLACK }, 0.0055)? }
         at: Limbs { front: v(0.28, 0.485, 0.14), back: v(-0.34, 0.485, 0.13), neck: v(0.5, 1.07, 0.0), jaw: v(0.13, -0.11, 0.0), tail: v(-0.5, 0.7, 0.0) }
     }
 }
 
-pub fn cat(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
+pub fn cat(mut g: bloodshot.Geometry3D, gory: bool) -> Toy fails { bloodshot.Error } {
     let coat = rgb(226u8, 132u8, 44u8)
     let dark = rgb(158u8, 74u8, 24u8)
     let pale = rgb(246u8, 232u8, 206u8)
@@ -335,12 +365,12 @@ pub fn cat(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     Toy {
         body: carve(mut g, move body, 0.009)?, head: carve(mut g, move head, 0.0075)?, jaw: carve(mut g, move jaw, 0.007)?
         leg: carve(mut g, move leg, 0.007)?, tail: carve(mut g, move tail, 0.0075)?
-        lids: lids(mut g, coat, Blob { a: v(0.155, 0.1, 0.095), b: v(0.155, 0.1, 0.095), ra: 0.05, rb: 0.05, ink: rgb(190u8, 206u8, 92u8) }, Blob { a: v(0.18, 0.085, 0.114), b: v(0.18, 0.12, 0.114), ra: 0.024, rb: 0.024, ink: BLACK }, 0.0045)?
+        lids: if gory { sore_eyes(mut g, Blob { a: v(0.155, 0.1, 0.095), b: v(0.155, 0.1, 0.095), ra: 0.05, rb: 0.05, ink: rgb(190u8, 206u8, 92u8) }, Blob { a: v(0.18, 0.085, 0.114), b: v(0.18, 0.12, 0.114), ra: 0.024, rb: 0.024, ink: BLACK }, 0.0045)? } else { lids(mut g, coat, Blob { a: v(0.155, 0.1, 0.095), b: v(0.155, 0.1, 0.095), ra: 0.05, rb: 0.05, ink: rgb(190u8, 206u8, 92u8) }, Blob { a: v(0.18, 0.085, 0.114), b: v(0.18, 0.12, 0.114), ra: 0.024, rb: 0.024, ink: BLACK }, 0.0045)? }
         at: Limbs { front: v(0.2, 0.37, 0.095), back: v(-0.26, 0.37, 0.095), neck: v(0.33, 0.72, 0.0), jaw: v(0.1, -0.055, 0.0), tail: v(-0.38, 0.48, 0.0) }
     }
 }
 
-pub fn rooster(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
+pub fn rooster(mut g: bloodshot.Geometry3D, gory: bool) -> Toy fails { bloodshot.Error } {
     let white = rgb(244u8, 236u8, 216u8)
     let gold = rgb(224u8, 158u8, 46u8)
     let red = rgb(204u8, 34u8, 30u8)
@@ -382,7 +412,7 @@ pub fn rooster(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     Toy {
         body: carve(mut g, move body, 0.0085)?, head: carve(mut g, move head, 0.006)?, jaw: carve(mut g, move jaw, 0.005)?
         leg: carve(mut g, move leg, 0.0055)?, tail: carve(mut g, move wing, 0.006)?
-        lids: lids(mut g, white, Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }, Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }, 0.003)?
+        lids: if gory { sore_eyes(mut g, Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }, Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }, 0.003)? } else { lids(mut g, white, Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }, Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }, 0.003)? }
         at: Limbs { front: v(0.0, 0.265, 0.075), back: v(0.0, 0.265, 0.075), neck: v(0.2, 0.84, 0.0), jaw: v(0.075, -0.035, 0.0), tail: v(0.02, 0.5, 0.155) }
         bird: true, size: 1.15
     }

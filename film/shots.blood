@@ -16,19 +16,21 @@ pub struct Company {
     thin: Pawn
     red: Pawn
     props: Props
+    /// Present only in the bloody version.
+    gore: Option<bloodshot.MeshId>
 }
 
-pub fn hire(mut g: bloodshot.Geometry3D) -> Company fails { bloodshot.Error } {
+pub fn hire(mut g: bloodshot.Geometry3D, gory: bool) -> Company fails { bloodshot.Error } {
     let flour = rgb(240u8, 232u8, 216u8)
     let ash = rgb(120u8, 112u8, 104u8)
     let soot = rgb(44u8, 30u8, 26u8)
     Company {
-        donkey: donkey(mut g)?, dog: dog(mut g)?, cat: cat(mut g)?, rooster: rooster(mut g)?
+        donkey: donkey(mut g, gory)?, dog: dog(mut g, gory)?, cat: cat(mut g, gory)?, rooster: rooster(mut g, gory)?
         miller: pawn(mut g, flour, rgb(150u8, 170u8, 190u8), ash, false)?
         chief: pawn(mut g, rgb(74u8, 92u8, 62u8), soot, soot, true)?
         thin: pawn(mut g, rgb(60u8, 74u8, 112u8), rgb(38u8, 40u8, 58u8), rgb(170u8, 92u8, 40u8), false)?
         red: pawn(mut g, rgb(150u8, 48u8, 42u8), rgb(64u8, 26u8, 26u8), ash, true)?
-        props: build_props(mut g)?
+        props: build_props(mut g)?, gore: if gory { Option.Some(drip(mut g)?) } else { Option.None }
     }
 }
 
