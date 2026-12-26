@@ -1,0 +1,198 @@
+{
+  "voices": {
+    "N": "VHYWoxffK1pFlM1dtRb0",
+    "E": "6H3bSMYtaOIq4PGDaXum",
+    "H": "U2swAVvmpE98PJAkPUMP",
+    "K": "lJsTszeSyrYhIQNECkbn",
+    "R": "ePq0nhpHQHo8zKNrjiFX",
+    "M": "BDqe1qZiwPi7xspRxTgh"
+  },
+  "scenes": {
+    "title": [
+      [
+        "N",
+        "[warm, inviting] Die Bremer Stadtmusikanten."
+      ]
+    ],
+    "mill": [
+      [
+        "N",
+        "[warm, unhurried] Es war einmal ein Esel, der hatte viele Jahre lang Säcke zur Mühle getragen. Nun war er alt, und der Müller wollte ihn loswerden."
+      ],
+      [
+        "M",
+        "[shouting angrily] Fort mit dir! Du taugst zu nichts mehr!"
+      ],
+      [
+        "E",
+        "[sighs] Na gut. [brightening] Dann geh ich eben nach Bremen. Und werde Stadtmusikant!"
+      ]
+    ],
+    "cat": [
+      [
+        "N",
+        "[warm, amused] Bald darauf saß eine Katze auf dem Zaun und machte ein Gesicht wie drei Tage Regenwetter."
+      ],
+      [
+        "E",
+        "[kindly, slow] Na, alter Bartputzer? Was ist dir denn in die Quere gekommen?"
+      ],
+      [
+        "K",
+        "[grumpy, offended] Mäuse soll ich fangen. In meinem Alter! Ich sitze lieber hinterm Ofen und schnurre. Da wollte die Bäuerin mich ersäufen."
+      ],
+      [
+        "H",
+        "[eager, hoarse] Komm mit! Wir machen Musik."
+      ],
+      [
+        "E",
+        "[warmly] Du verstehst dich doch auf Nachtmusik."
+      ],
+      [
+        "K",
+        "[flattered] Nachtmusik? [pause] [proudly] Die Nachbarn reden heute noch davon."
+      ]
+    ],
+    "rooster": [
+      [
+        "N",
+        "[amused] Auf einem Hoftor saß ein Hahn und schrie aus Leibeskräften."
+      ],
+      [
+        "E",
+        "[wincing, kindly] Du schreist einem ja durch Mark und Bein. Was hast du denn?"
+      ],
+      [
+        "R",
+        "[panicked, fast] Morgen ist Sonntag! Da kommen Gäste! Und ich komme in die Suppe!"
+      ],
+      [
+        "E",
+        "[calm, warm, slow] Ach was, du Rotkopf. Komm mit uns. Etwas Besseres als den Tod findest du überall."
+      ],
+      [
+        "R",
+        "[puzzled] Überall? [pause] [excited] Da will ich hin!"
+      ]
+    ],
+    "parade": [
+      [
+        "N",
+        "[warm, unhurried] So zogen sie zu viert weiter. Aber Bremen war weit, und an einem Tag kamen sie nicht hin."
+      ]
+    ],
+    "forest": [
+      [
+        "N",
+        "[quiet, mysterious] Es wurde Nacht, und sie waren müde und hungrig."
+      ],
+      [
+        "R",
+        "[excited whisper] Da hinten! Da brennt ein Licht!"
+      ],
+      [
+        "E",
+        "[dry, tired] Dann nichts wie hin. Hier ist die Herberge schlecht."
+      ]
+    ],
+    "feast": [
+      [
+        "N",
+        "[quiet, conspiratorial] Im Haus saßen drei Räuber am gedeckten Tisch und ließen es sich gut gehen."
+      ],
+      [
+        "H",
+        "[whispering, longing] Da steht ein Braten."
+      ],
+      [
+        "K",
+        "[whispering, dry] Der wäre was für uns."
+      ],
+      [
+        "E",
+        "[whispering] Leise. Ich habe einen Plan."
+      ]
+    ],
+    "tower": [
+      [
+        "N",
+        "[quiet, tense, amused] Der Esel stellte sich ans Fenster."
+      ],
+      [
+        "N",
+        "[quiet, tense, amused] Der Hund sprang auf den Esel."
+      ],
+      [
+        "N",
+        "[quiet, tense, amused] Die Katze kletterte auf den Hund."
+      ],
+      [
+        "N",
+        "[quiet, tense, amused] Und zuletzt flog der Hahn der Katze auf den Kopf."
+      ],
+      [
+        "E",
+        "[whispering] Alle bereit? [pause] Und eins … und zwei … und …"
+      ]
+    ],
+    "rout": [
+      [
+        "M",
+        "[terrified, screaming] Ein Gespenst! Lauft! Lauft!"
+      ]
+    ],
+    "rest": [
+      [
+        "N",
+        "[soft, warm, slow] Die Räuber trauten sich nie wieder in das Haus. Den vier Musikanten aber gefiel es darin so gut, dass sie nicht wieder hinaus wollten."
+      ],
+      [
+        "H",
+        "[sleepy, murmuring] Du? Und Bremen?"
+      ],
+      [
+        "E",
+        "[very sleepy, yawning] Morgen."
+      ]
+    ],
+    "statue": [
+      [
+        "N",
+        "[warm, smiling, slow] Nach Bremen sind sie nie gekommen. Aber dort stehen sie noch heute."
+      ]
+    ],
+    "credits": [
+      [
+        "H",
+        "[sleepy, hopeful, quiet] Und Bremen?"
+      ],
+      [
+        "E",
+        "[very sleepy, yawning, content] Morgen."
+      ]
+    ],
+    "dog": [
+      [
+        "N",
+        "[warm, unhurried] Er war noch nicht weit gekommen, da lag ein alter Jagdhund am Weg und japste, als hätte er sich müde gelaufen."
+      ],
+      [
+        "E",
+        "[kindly, slow] Na? Was japst du denn so?"
+      ],
+      [
+        "H",
+        "[panting, weary] Ach. Ich bin alt. Zur Jagd tauge ich nicht mehr. [sighs] Da wollte mein Herr mich totschlagen."
+      ],
+      [
+        "E",
+        "[warmly] Dann komm mit nach Bremen. Ich spiele die Laute, und du schlägst die Pauke."
+      ],
+      [
+        "H",
+        "[puzzled] Pauke? [pause] [excited] Pauke kann ich!"
+      ]
+    ]
+  }
+}

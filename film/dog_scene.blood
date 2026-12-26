@@ -1,0 +1,48 @@
+/// The dog scene, timed to the recorded voices. Its clock starts at zero.
+namespace bloodshot.stadtmusikanten
+
+pub const DOG_SCENE_S: f32 = 34.2
+/// Camera changes, in seconds.
+pub const DOG_CUTS: [f32; 6] = [4.7, 8.75, 11.5, 17.0, 20.7, 26.3]
+
+fn dog_lens(t: f32) -> bloodshot.Camera3D {
+    let wide = 2.6 * glide(t, 30.4, 34.0)
+    if t < DOG_CUTS[0] { return lens(v(0.3, 1.7, 8.8), v(0.2, 1.2, 0.0), 26.0, 8.8) }
+    if t < DOG_CUTS[1] { return lens(v(-0.5, 1.15, 4.6), v(1.1, 0.62, 0.2), 26.0, 4.7) }
+    if t < DOG_CUTS[2] { return lens(v(1.4, 1.85, 4.6), v(-0.62, 1.98, 0.0), 27.0, 4.9) }
+    if t < DOG_CUTS[3] { return lens(v(-0.7, 0.95, mix(4.3, 3.7, span(t, 11.5, 17.0))), v(1.0, 0.66, 0.2), 25.0, 4.2) }
+    if t < DOG_CUTS[4] { return lens(v(0.4, 1.6, 7.0), v(0.25, 1.32, 0.0), 26.0, 7.0) }
+    if t < DOG_CUTS[5] { return lens(v(1.3, 1.8, 4.5), v(-0.62, 1.98, 0.0), 27.0, 4.8) }
+    lens(v(0.3 + wide, 1.6, 7.6), v(0.3 + wide, 1.2, 0.0), 26.0, 7.6)
+}
+
+pub fn dog_scene(mut s: bloodshot.Scene3D, c: Company, t: f32) {
+    let h = noon()
+    open(mut s, c, dog_lens(t), h, 1.0)
+    landscape(mut s, c, h, 2.0)
+    grove(mut s, c, -7.5, 2.3, 8, false)
+    let k = (t * 12.0 + 0.5).to_u64()
+    let i = if k < 411u64 { k } else { 410u64 }
+
+    let q = if t < 20.0 { walk(t, 0.4, 4.4, v(-6.5, 0.0, -0.1), -1.35, 1.0) } else { walk(t, 30.6, 34.4, v(-1.35, 0.0, -0.1), 3.5, 1.0) }
+    // He bends to the dog, sinks at the sad part, and lifts his head for Bremen.
+    let bend = span(t, 4.4, 5.2) - span(t, 21.2, 22.0) + 0.6 * (span(t, 24.0, 24.6) - span(t, 29.0, 29.3))
+    let pity = 0.12 * bell(t, 16.8, 20.6)
+    c.donkey.pose(mut s, Pose { sing: 0.40 * DONKEY_JAW[i], nod: q.nod - 0.22 * bend - pity + 0.05 * DONKEY_JAW[i], wag: 0.3 * std.f32.sin(t * 2.6), ..q })
+
+    // Flat on the road until the last line. He lands on the first drum beat.
+    let up = span(t, 28.45, 29.13)
+    let low = 1.0 - span(up, 0.0, 0.4)
+    let go = walk(t, 30.5, 34.4, v(1.5, 0.0, 0.25), 7.0, 1.5)
+    let turned = glide(t, 30.0, 30.5)
+    let quiet = span(t, 4.0, 4.6) - span(t, 10.6, 11.4)
+    let pant = quiet * (0.17 + 0.10 * std.f32.sin(t * 19.0))
+    let ask = span(t, 26.4, 26.7)
+    let weary = -0.30 + 0.03 * std.f32.sin(t * 2.6) + 0.20 * (span(t, 11.8, 12.4) - span(t, 18.6, 20.0)) + 0.42 * ask
+    let bark = 0.45 * (bell(t, 30.05, 30.3) + bell(t, 30.55, 30.8))
+    c.dog.pose(mut s, Pose {
+        at: go.at.add(v(0.0, -0.33 * low + 2.2 * up * (1.0 - up), 0.0)), yaw: 3.14159 * (1.0 - turned), phase: go.phase, stride: go.stride
+        fold: 1.35 * low, nod: go.nod + weary * low + 0.2 * (1.0 - low) * (1.0 - turned), sing: 0.42 * DOG_JAW[i] + pant + bark
+        turn: 0.25 * ask * low, wag: (0.6 * (1.0 - low) + 0.25 * ask * low) * std.f32.sin(t * 19.0), tilt: go.tilt
+    })
+}

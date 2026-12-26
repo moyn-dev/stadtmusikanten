@@ -1,0 +1,405 @@
+/// Carved toys. Blended round cones make the wood, the nearest one gives the paint.
+/// Every animal faces +X, stands on y = 0 and is jointed at hips, neck, jaw and tail.
+namespace bloodshot.stadtmusikanten
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+pub fn rgb(r: u8, g: u8, b: u8) -> bloodshot.V3 { bloodshot.V3.srgb(r, g, b) }
+
+pub const AXIS_Z: bloodshot.V3 = bloodshot.V3 { x: 0.0, y: 0.0, z: 1.0 }
+
+/// One round cone. `flat` above 1 thins it along Z. `only_paint` colors without adding wood.
+@derive(Copy)
+pub struct Blob {
+    a: bloodshot.V3
+    b: bloodshot.V3
+    ra: f32
+    rb: f32
+    ink: bloodshot.V3
+    k: f32 = 0.0
+    flat: f32 = 1.0
+    only_paint: bool = false
+}
+
+pub fn Blob.dist(q: Blob, p: bloodshot.V3) -> f32 {
+    let pa = p.sub(q.a)
+    let ba = q.b.sub(q.a)
+    let den = ba.dot(ba)
+    let h = if den > 0.0000001 { ui.clamp01(pa.dot(ba) / den) } else { 0.0 }
+    let e = pa.sub(ba.mul(h))
+    v(e.x, e.y, e.z * q.flat).length() - (q.ra + (q.rb - q.ra) * h)
+}
+
+pub struct Carving { blobs: Vec<Blob> }
+
+impl bloodshot.SdfField for Carving {
+    fn dist(f: Carving, p: bloodshot.V3) -> f32 {
+        let d: f32 = 1000.0
+        for q in f.blobs {
+            if q.only_paint { continue }
+            let e = q.dist(p)
+            d = if q.k > 0.0 { bloodshot.sdf_smin_cubic(d, e, q.k) } else if e < d { e } else { d }
+        }
+        d
+    }
+}
+
+/// Nearest solid wins, seams blend over one cell, painted marks go on top.
+pub fn tint_at(f: Carving, p: bloodshot.V3, cell: f32) -> bloodshot.V3 {
+    let best: f32 = 1000.0
+    let next: f32 = 1000.0
+    let ink = v(0.5, 0.5, 0.5)
+    let under = ink
+    for q in f.blobs {
+        if q.only_paint { continue }
+        let e = q.dist(p)
+        if e < best {
+            next = best
+            under = ink
+            best = e
+            ink = q.ink
+        } else if e < next {
+            next = e
+            under = q.ink
+        }
+    }
+    ink = under.lerp(ink, ui.clamp01(0.5 + 0.5 * (next - best) / cell))
+    for q in f.blobs {
+        if q.only_paint { ink = ink.lerp(q.ink, ui.clamp01(0.5 - q.dist(p) / cell)) }
+    }
+    ink
+}
+
+pub fn grain(p: bloodshot.V3) -> f32 {
+    let a = std.f32.sin(p.x * 9.1 + 1.7 * std.f32.sin(p.y * 7.3 + p.z * 5.0))
+    let b = std.f32.sin(p.y * 31.0 + 2.1 * std.f32.sin(p.x * 13.0) + p.z * 17.0)
+    0.5 + 0.3 * a + 0.2 * b
+}
+
+/// Mesh the blobs, paint them, and leave the flats of a knife in the normals.
+pub fn carve(mut g: bloodshot.Geometry3D, move blobs: Vec<Blob>, cell: f32) -> bloodshot.MeshId fails { bloodshot.Error } {
+    let lo = v(1000.0, 1000.0, 1000.0)
+    let hi = v(-1000.0, -1000.0, -1000.0)
+    for q in blobs {
+        if q.only_paint { continue }
+        let r = (if q.ra > q.rb { q.ra } else { q.rb }) + 0.06
+        lo = lo.min(q.a.min(q.b).sub(v(r, r, r)))
+        hi = hi.max(q.a.max(q.b).add(v(r, r, r)))
+    }
+    let span = hi.sub(lo)
+    let field = Carving { blobs: move blobs }
+    let out = bloodshot.sdf_mesh_field(field, bloodshot.SdfGrid {
+        min: lo, max: hi, lipschitz: 3.2
+        nx: (span.x / cell).to_u32() + 1u32, ny: (span.y / cell).to_u32() + 1u32, nz: (span.z / cell).to_u32() + 1u32
+    })?
+    let mesh = move out.mesh
+    let paint = Vec.with_capacity<bloodshot.Paint3D>(mesh.positions.len())
+    for p in mesh.positions {
+        let ink = tint_at(field, p, cell)
+        let n = grain(p)
+        paint.push(bloodshot.Paint3D {
+            tint: ink.mul(0.82 + 0.26 * n).clamp(v(0.0, 0.0, 0.0), v(1.0, 1.0, 1.0)), source: p, roughness_delta: 0.12 * (n - 0.5)
+        })
+    }
+    bloodshot.sdf_perturb_normals(mut mesh, 0.10, { p => bloodshot.sdf_flake_lean(p.mul(6.5), 11u32) })
+    g.painted_mesh(move mesh, paint.view_of())?
+}
+
+@derive(Copy)
+pub struct Limbs {
+    front: bloodshot.V3
+    back: bloodshot.V3
+    neck: bloodshot.V3
+    jaw: bloodshot.V3
+    tail: bloodshot.V3
+}
+
+/// Meshes and joints of one animal. A rooster has two legs and wings in the tail slot.
+pub struct Toy {
+    body: bloodshot.MeshId
+    head: bloodshot.MeshId
+    jaw: bloodshot.MeshId
+    leg: bloodshot.MeshId
+    tail: bloodshot.MeshId
+    at: Limbs
+    bird: bool = false
+    size: f32 = 1.0
+}
+
+/// Angles are radians. `stride` swings the legs, `nod` lifts the nose, `sing` opens the jaw.
+@derive(Copy)
+pub struct Pose {
+    at: bloodshot.V3
+    yaw: f32 = 0.0
+    tilt: f32 = 0.0
+    phase: f32 = 0.0
+    stride: f32 = 0.0
+    nod: f32 = 0.0
+    turn: f32 = 0.0
+    sing: f32 = 0.0
+    wag: f32 = 0.0
+    fold: f32 = 0.0
+}
+
+pub fn hinge(at: bloodshot.V3, angle: f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.at(at).rotated_about(AXIS_Z, angle)
+}
+
+pub fn lacquer() -> bloodshot.Material3D {
+    bloodshot.Material3D {
+        albedo: v(1.0, 1.0, 1.0), roughness: 0.52, clearcoat: 0.22, coat_roughness: 0.3
+    }
+}
+
+pub fn Toy.pose(toy: Toy, mut s: bloodshot.Scene3D, q: Pose) {
+    let mat = lacquer()
+    let root = bloodshot.Transform3D.at(q.at).yaw(q.yaw)
+    root = root.compose(hinge(v(0.0, 0.0, 0.0), q.tilt)).scaled(toy.size, toy.size, toy.size)
+    s.instance(toy.body, root, mat)
+    let head = root.compose(bloodshot.Transform3D.at(toy.at.neck).yaw(q.turn)).compose(hinge(v(0.0, 0.0, 0.0), q.nod))
+    s.instance(toy.head, head, mat)
+    s.instance(toy.jaw, head.compose(hinge(toy.at.jaw, -q.sing)), mat)
+    let swing = q.stride * std.f32.sin(q.phase)
+    let near = v(1.0, 1.0, 1.0)
+    let far = v(1.0, 1.0, -1.0)
+    if toy.bird {
+        let h = toy.at.front
+        s.instance(toy.leg, root.compose(hinge(h, swing)), mat)
+        s.instance(toy.leg, root.compose(hinge(v(h.x, h.y, -h.z), -swing)), mat)
+        let w = toy.at.tail
+        let axis = v(1.0, 0.0, 0.0)
+        s.instance(toy.tail, root.compose(bloodshot.Transform3D.at(w).rotated_about(axis, -q.wag)), mat)
+        s.instance(toy.tail, root.compose(bloodshot.Transform3D.at(v(w.x, w.y, -w.z)).rotated_about(axis, q.wag)), mat)
+    } else {
+        for side in [near, far] {
+            let sgn = side.z
+            let f = v(toy.at.front.x, toy.at.front.y, toy.at.front.z * sgn)
+            let b = v(toy.at.back.x, toy.at.back.y, toy.at.back.z * sgn)
+            s.instance(toy.leg, root.compose(hinge(f, swing * sgn + q.fold)), mat)
+            s.instance(toy.leg, root.compose(hinge(b, -swing * sgn + q.fold)), mat)
+        }
+        s.instance(toy.tail, root.compose(bloodshot.Transform3D.at(toy.at.tail).yaw(q.wag)), mat)
+    }
+}
+
+pub const BLACK: bloodshot.V3 = bloodshot.V3 { x: 0.012, y: 0.011, z: 0.012 }
+
+pub fn donkey(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
+    let coat = rgb(118u8, 128u8, 146u8)
+    let dark = rgb(52u8, 54u8, 66u8)
+    let pale = rgb(232u8, 220u8, 198u8)
+    let pink = rgb(208u8, 146u8, 134u8)
+    let body: Vec<Blob> = [
+        Blob { a: v(-0.55, 1.22, 0.0), b: v(0.42, 1.24, 0.0), ra: 0.40, rb: 0.36, ink: coat }
+        Blob { a: v(0.45, 1.32, 0.0), b: v(0.92, 2.0, 0.0), ra: 0.27, rb: 0.17, ink: coat, k: 0.25 }
+        Blob { a: v(0.33, 1.60, 0.0), b: v(0.80, 2.20, 0.0), ra: 0.10, rb: 0.085, ink: dark, k: 0.02 }
+        Blob { a: v(-0.5, 0.72, 0.0), b: v(0.35, 0.74, 0.0), ra: 0.24, rb: 0.24, ink: pale, only_paint: true }
+        Blob { a: v(-0.95, 1.66, 0.0), b: v(0.3, 1.66, 0.0), ra: 0.055, rb: 0.055, ink: dark, only_paint: true }
+    ]
+    let head: Vec<Blob> = [
+        Blob { a: v(-0.02, 0.04, 0.0), b: v(0.40, -0.12, 0.0), ra: 0.215, rb: 0.15, ink: coat }
+        Blob { a: v(0.44, -0.13, 0.0), b: v(0.56, -0.17, 0.0), ra: 0.165, rb: 0.15, ink: pale, k: 0.05 }
+        Blob { a: v(-0.06, 0.2, 0.10), b: v(-0.2, 0.72, 0.2), ra: 0.075, rb: 0.055, ink: coat, k: 0.05 }
+        Blob { a: v(-0.06, 0.2, -0.10), b: v(-0.2, 0.72, -0.2), ra: 0.075, rb: 0.055, ink: coat, k: 0.05 }
+        Blob { a: v(-0.02, 0.36, 0.14), b: v(-0.13, 0.64, 0.19), ra: 0.05, rb: 0.035, ink: pink, only_paint: true }
+        Blob { a: v(-0.02, 0.36, -0.14), b: v(-0.13, 0.64, -0.19), ra: 0.05, rb: 0.035, ink: pink, only_paint: true }
+        Blob { a: v(-0.12, 0.22, 0.0), b: v(0.12, 0.2, 0.0), ra: 0.075, rb: 0.055, ink: dark, k: 0.02 }
+        Blob { a: v(0.17, 0.08, 0.16), b: v(0.17, 0.08, 0.16), ra: 0.078, rb: 0.078, ink: pale }
+        Blob { a: v(0.17, 0.08, -0.16), b: v(0.17, 0.08, -0.16), ra: 0.078, rb: 0.078, ink: pale }
+        Blob { a: v(0.198, 0.075, 0.205), b: v(0.198, 0.075, 0.205), ra: 0.046, rb: 0.046, ink: BLACK }
+        Blob { a: v(0.198, 0.075, -0.205), b: v(0.198, 0.075, -0.205), ra: 0.046, rb: 0.046, ink: BLACK }
+        Blob { a: v(0.69, -0.11, 0.075), b: v(0.69, -0.11, 0.075), ra: 0.035, rb: 0.035, ink: dark, only_paint: true }
+        Blob { a: v(0.69, -0.11, -0.075), b: v(0.69, -0.11, -0.075), ra: 0.035, rb: 0.035, ink: dark, only_paint: true }
+    ]
+    let jaw: Vec<Blob> = [
+        Blob { a: v(0.0, -0.02, 0.0), b: v(0.34, -0.09, 0.0), ra: 0.09, rb: 0.105, ink: pale }
+        Blob { a: v(0.05, 0.11, 0.0), b: v(0.36, 0.04, 0.0), ra: 0.09, rb: 0.09, ink: rgb(150u8, 40u8, 40u8), only_paint: true }
+    ]
+    let leg: Vec<Blob> = [
+        Blob { a: v(0.0, 0.05, 0.0), b: v(0.0, -0.5, 0.0), ra: 0.165, rb: 0.105, ink: coat }
+        Blob { a: v(0.0, -0.5, 0.0), b: v(0.0, -0.84, 0.0), ra: 0.105, rb: 0.095, ink: coat, k: 0.04 }
+        Blob { a: v(0.0, -0.9, 0.0), b: v(0.01, -0.95, 0.0), ra: 0.115, rb: 0.115, ink: dark }
+    ]
+    let tail: Vec<Blob> = [
+        Blob { a: v(0.03, 0.0, 0.0), b: v(-0.2, -0.5, 0.0), ra: 0.045, rb: 0.035, ink: coat }
+        Blob { a: v(-0.2, -0.5, 0.0), b: v(-0.24, -0.7, 0.0), ra: 0.08, rb: 0.05, ink: dark, k: 0.03 }
+    ]
+    Toy {
+        body: carve(mut g, move body, 0.017)?, head: carve(mut g, move head, 0.011)?, jaw: carve(mut g, move jaw, 0.011)?
+        leg: carve(mut g, move leg, 0.013)?, tail: carve(mut g, move tail, 0.012)?
+        at: Limbs { front: v(0.42, 1.06, 0.2), back: v(-0.58, 1.06, 0.2), neck: v(0.93, 2.04, 0.0), jaw: v(0.2, -0.17, 0.0), tail: v(-0.93, 1.36, 0.0) }
+    }
+}
+
+pub fn dog(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
+    let coat = rgb(150u8, 92u8, 48u8)
+    let dark = rgb(84u8, 46u8, 26u8)
+    let pale = rgb(238u8, 222u8, 192u8)
+    let body: Vec<Blob> = [
+        Blob { a: v(-0.32, 0.62, 0.0), b: v(0.28, 0.65, 0.0), ra: 0.21, rb: 0.24, ink: coat }
+        Blob { a: v(0.3, 0.72, 0.0), b: v(0.48, 1.0, 0.0), ra: 0.18, rb: 0.14, ink: coat, k: 0.12 }
+        Blob { a: v(0.40, 0.86, 0.0), b: v(0.43, 0.905, 0.0), ra: 0.182, rb: 0.178, ink: rgb(190u8, 38u8, 34u8) }
+        Blob { a: v(-0.25, 0.4, 0.0), b: v(0.5, 0.56, 0.0), ra: 0.12, rb: 0.16, ink: pale, only_paint: true }
+        Blob { a: v(-0.28, 0.84, 0.0), b: v(-0.02, 0.88, 0.0), ra: 0.14, rb: 0.12, ink: dark, only_paint: true }
+    ]
+    let head: Vec<Blob> = [
+        Blob { a: v(-0.03, 0.04, 0.0), b: v(0.08, 0.05, 0.0), ra: 0.2, rb: 0.185, ink: coat }
+        Blob { a: v(0.14, -0.02, 0.0), b: v(0.34, -0.045, 0.0), ra: 0.12, rb: 0.092, ink: pale, k: 0.06 }
+        Blob { a: v(0.43, 0.0, 0.0), b: v(0.44, 0.0, 0.0), ra: 0.052, rb: 0.052, ink: BLACK }
+        Blob { a: v(-0.05, 0.14, 0.18), b: v(-0.1, -0.2, 0.235), ra: 0.07, rb: 0.095, ink: dark, k: 0.03 }
+        Blob { a: v(-0.05, 0.14, -0.18), b: v(-0.1, -0.2, -0.235), ra: 0.07, rb: 0.095, ink: dark, k: 0.03 }
+        Blob { a: v(0.17, 0.12, 0.105), b: v(0.17, 0.12, 0.105), ra: 0.06, rb: 0.06, ink: pale }
+        Blob { a: v(0.17, 0.12, -0.105), b: v(0.17, 0.12, -0.105), ra: 0.06, rb: 0.06, ink: pale }
+        Blob { a: v(0.198, 0.122, 0.132), b: v(0.198, 0.122, 0.132), ra: 0.034, rb: 0.034, ink: BLACK }
+        Blob { a: v(0.198, 0.122, -0.132), b: v(0.198, 0.122, -0.132), ra: 0.034, rb: 0.034, ink: BLACK }
+    ]
+    let jaw: Vec<Blob> = [
+        Blob { a: v(0.0, 0.0, 0.0), b: v(0.2, -0.015, 0.0), ra: 0.065, rb: 0.055, ink: pale }
+        Blob { a: v(0.05, 0.07, 0.0), b: v(0.22, 0.05, 0.0), ra: 0.055, rb: 0.055, ink: rgb(196u8, 74u8, 70u8), only_paint: true }
+    ]
+    let leg: Vec<Blob> = [
+        Blob { a: v(0.0, 0.03, 0.0), b: v(0.0, -0.36, 0.0), ra: 0.105, rb: 0.065, ink: coat }
+        Blob { a: v(0.0, -0.40, 0.0), b: v(0.05, -0.41, 0.0), ra: 0.075, rb: 0.07, ink: pale, k: 0.03 }
+    ]
+    let tail: Vec<Blob> = [
+        Blob { a: v(0.04, 0.0, 0.0), b: v(-0.2, 0.26, 0.0), ra: 0.06, rb: 0.045, ink: coat }
+        Blob { a: v(-0.2, 0.26, 0.0), b: v(-0.22, 0.38, 0.0), ra: 0.045, rb: 0.03, ink: pale, k: 0.02 }
+    ]
+    Toy {
+        body: carve(mut g, move body, 0.012)?, head: carve(mut g, move head, 0.009)?, jaw: carve(mut g, move jaw, 0.009)?
+        leg: carve(mut g, move leg, 0.009)?, tail: carve(mut g, move tail, 0.009)?
+        at: Limbs { front: v(0.28, 0.485, 0.14), back: v(-0.34, 0.485, 0.13), neck: v(0.5, 1.07, 0.0), jaw: v(0.13, -0.11, 0.0), tail: v(-0.5, 0.7, 0.0) }
+    }
+}
+
+pub fn cat(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
+    let coat = rgb(226u8, 132u8, 44u8)
+    let dark = rgb(158u8, 74u8, 24u8)
+    let pale = rgb(246u8, 232u8, 206u8)
+    let body: Vec<Blob> = [
+        Blob { a: v(-0.24, 0.45, 0.0), b: v(0.2, 0.47, 0.0), ra: 0.17, rb: 0.15, ink: coat }
+        Blob { a: v(0.2, 0.52, 0.0), b: v(0.3, 0.66, 0.0), ra: 0.125, rb: 0.1, ink: coat, k: 0.08 }
+        Blob { a: v(0.34, 0.45, 0.0), b: v(0.4, 0.6, 0.0), ra: 0.1, rb: 0.08, ink: pale, only_paint: true }
+        Blob { a: v(-0.3, 0.66, -0.2), b: v(-0.3, 0.66, 0.2), ra: 0.055, rb: 0.055, ink: dark, only_paint: true, flat: 0.4 }
+        Blob { a: v(-0.14, 0.66, -0.2), b: v(-0.14, 0.66, 0.2), ra: 0.055, rb: 0.055, ink: dark, only_paint: true, flat: 0.4 }
+        Blob { a: v(0.02, 0.66, -0.2), b: v(0.02, 0.66, 0.2), ra: 0.055, rb: 0.055, ink: dark, only_paint: true, flat: 0.4 }
+    ]
+    let head: Vec<Blob> = [
+        Blob { a: v(0.03, 0.05, 0.0), b: v(0.04, 0.05, 0.0), ra: 0.18, rb: 0.18, ink: coat }
+        Blob { a: v(0.16, 0.0, 0.045), b: v(0.16, 0.0, 0.045), ra: 0.07, rb: 0.07, ink: pale, k: 0.03 }
+        Blob { a: v(0.16, 0.0, -0.045), b: v(0.16, 0.0, -0.045), ra: 0.07, rb: 0.07, ink: pale, k: 0.03 }
+        Blob { a: v(0.0, 0.17, 0.1), b: v(-0.01, 0.33, 0.135), ra: 0.075, rb: 0.012, ink: coat, k: 0.02 }
+        Blob { a: v(0.0, 0.17, -0.1), b: v(-0.01, 0.33, -0.135), ra: 0.075, rb: 0.012, ink: coat, k: 0.02 }
+        Blob { a: v(0.215, 0.04, 0.0), b: v(0.225, 0.04, 0.0), ra: 0.028, rb: 0.028, ink: rgb(214u8, 104u8, 104u8) }
+        Blob { a: v(0.155, 0.1, 0.095), b: v(0.155, 0.1, 0.095), ra: 0.05, rb: 0.05, ink: rgb(190u8, 206u8, 92u8) }
+        Blob { a: v(0.155, 0.1, -0.095), b: v(0.155, 0.1, -0.095), ra: 0.05, rb: 0.05, ink: rgb(190u8, 206u8, 92u8) }
+        Blob { a: v(0.18, 0.085, 0.114), b: v(0.18, 0.12, 0.114), ra: 0.024, rb: 0.024, ink: BLACK }
+        Blob { a: v(0.18, 0.085, -0.114), b: v(0.18, 0.12, -0.114), ra: 0.024, rb: 0.024, ink: BLACK }
+        Blob { a: v(0.08, 0.24, 0.0), b: v(-0.1, 0.22, 0.0), ra: 0.035, rb: 0.035, ink: dark, only_paint: true }
+    ]
+    let jaw: Vec<Blob> = [
+        Blob { a: v(0.0, 0.0, 0.0), b: v(0.09, -0.005, 0.0), ra: 0.05, rb: 0.042, ink: pale }
+        Blob { a: v(0.03, 0.05, 0.0), b: v(0.11, 0.04, 0.0), ra: 0.04, rb: 0.04, ink: rgb(196u8, 74u8, 70u8), only_paint: true }
+    ]
+    let leg: Vec<Blob> = [
+        Blob { a: v(0.0, 0.03, 0.0), b: v(0.0, -0.28, 0.0), ra: 0.078, rb: 0.05, ink: coat }
+        Blob { a: v(0.0, -0.31, 0.0), b: v(0.03, -0.315, 0.0), ra: 0.056, rb: 0.052, ink: pale, k: 0.02 }
+    ]
+    let tail: Vec<Blob> = [
+        Blob { a: v(0.03, 0.0, 0.0), b: v(-0.17, 0.12, 0.0), ra: 0.05, rb: 0.045, ink: coat }
+        Blob { a: v(-0.17, 0.12, 0.0), b: v(-0.2, 0.42, 0.0), ra: 0.045, rb: 0.042, ink: dark, k: 0.04 }
+        Blob { a: v(-0.2, 0.42, 0.0), b: v(-0.13, 0.54, 0.0), ra: 0.042, rb: 0.036, ink: pale, k: 0.03 }
+    ]
+    Toy {
+        body: carve(mut g, move body, 0.009)?, head: carve(mut g, move head, 0.0075)?, jaw: carve(mut g, move jaw, 0.007)?
+        leg: carve(mut g, move leg, 0.007)?, tail: carve(mut g, move tail, 0.0075)?
+        at: Limbs { front: v(0.2, 0.37, 0.095), back: v(-0.26, 0.37, 0.095), neck: v(0.33, 0.72, 0.0), jaw: v(0.1, -0.055, 0.0), tail: v(-0.38, 0.48, 0.0) }
+    }
+}
+
+pub fn rooster(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
+    let white = rgb(244u8, 236u8, 216u8)
+    let gold = rgb(224u8, 158u8, 46u8)
+    let red = rgb(204u8, 34u8, 30u8)
+    let green = rgb(22u8, 84u8, 72u8)
+    let teal = rgb(30u8, 60u8, 96u8)
+    let yellow = rgb(238u8, 176u8, 44u8)
+    let body: Vec<Blob> = [
+        Blob { a: v(-0.1, 0.42, 0.0), b: v(0.1, 0.43, 0.0), ra: 0.165, rb: 0.165, ink: white }
+        Blob { a: v(0.1, 0.5, 0.0), b: v(0.19, 0.76, 0.0), ra: 0.14, rb: 0.085, ink: gold, k: 0.08 }
+        Blob { a: v(-0.2, 0.5, 0.0), b: v(-0.36, 0.82, 0.0), ra: 0.085, rb: 0.06, ink: green, k: 0.04, flat: 1.5 }
+        Blob { a: v(-0.36, 0.82, 0.0), b: v(-0.5, 0.78, 0.0), ra: 0.06, rb: 0.03, ink: green, k: 0.03, flat: 1.5 }
+        Blob { a: v(-0.22, 0.47, 0.0), b: v(-0.46, 0.66, 0.0), ra: 0.08, rb: 0.055, ink: teal, k: 0.02, flat: 1.5 }
+        Blob { a: v(-0.46, 0.66, 0.0), b: v(-0.58, 0.58, 0.0), ra: 0.055, rb: 0.025, ink: teal, k: 0.03, flat: 1.5 }
+        Blob { a: v(-0.22, 0.43, 0.0), b: v(-0.48, 0.48, 0.0), ra: 0.075, rb: 0.03, ink: green, k: 0.02, flat: 1.5 }
+    ]
+    let head: Vec<Blob> = [
+        Blob { a: v(0.0, 0.0, 0.0), b: v(0.02, 0.0, 0.0), ra: 0.1, rb: 0.098, ink: white }
+        Blob { a: v(0.08, 0.005, 0.0), b: v(0.2, -0.02, 0.0), ra: 0.045, rb: 0.01, ink: yellow }
+        Blob { a: v(0.06, 0.11, 0.0), b: v(0.07, 0.16, 0.0), ra: 0.045, rb: 0.03, ink: red, k: 0.01, flat: 1.7 }
+        Blob { a: v(-0.01, 0.13, 0.0), b: v(-0.01, 0.2, 0.0), ra: 0.05, rb: 0.033, ink: red, k: 0.02, flat: 1.7 }
+        Blob { a: v(-0.08, 0.1, 0.0), b: v(-0.1, 0.16, 0.0), ra: 0.045, rb: 0.03, ink: red, k: 0.02, flat: 1.7 }
+        Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }
+        Blob { a: v(0.045, 0.025, -0.093), b: v(0.045, 0.025, -0.093), ra: 0.024, rb: 0.024, ink: BLACK }
+    ]
+    let jaw: Vec<Blob> = [
+        Blob { a: v(0.0, 0.0, 0.0), b: v(0.1, -0.012, 0.0), ra: 0.032, rb: 0.009, ink: yellow }
+        Blob { a: v(0.0, -0.05, 0.0), b: v(0.005, -0.1, 0.0), ra: 0.032, rb: 0.038, ink: red, flat: 1.5 }
+    ]
+    let leg: Vec<Blob> = [
+        Blob { a: v(0.0, 0.02, 0.0), b: v(0.0, -0.22, 0.0), ra: 0.032, rb: 0.024, ink: yellow }
+        Blob { a: v(-0.05, -0.24, 0.0), b: v(0.1, -0.245, 0.0), ra: 0.022, rb: 0.018, ink: yellow, k: 0.02 }
+        Blob { a: v(0.0, -0.24, 0.0), b: v(0.07, -0.245, 0.06), ra: 0.022, rb: 0.016, ink: yellow, k: 0.02 }
+        Blob { a: v(0.0, -0.24, 0.0), b: v(0.07, -0.245, -0.06), ra: 0.022, rb: 0.016, ink: yellow, k: 0.02 }
+    ]
+    let wing: Vec<Blob> = [
+        Blob { a: v(0.06, -0.05, 0.0), b: v(-0.12, -0.12, 0.0), ra: 0.105, rb: 0.07, ink: gold, flat: 2.6 }
+        Blob { a: v(-0.12, -0.12, 0.0), b: v(-0.24, -0.11, 0.0), ra: 0.07, rb: 0.03, ink: rgb(164u8, 84u8, 30u8), k: 0.03, flat: 2.6 }
+    ]
+    Toy {
+        body: carve(mut g, move body, 0.0085)?, head: carve(mut g, move head, 0.006)?, jaw: carve(mut g, move jaw, 0.005)?
+        leg: carve(mut g, move leg, 0.0055)?, tail: carve(mut g, move wing, 0.006)?
+        at: Limbs { front: v(0.0, 0.265, 0.075), back: v(0.0, 0.265, 0.075), neck: v(0.2, 0.84, 0.0), jaw: v(0.075, -0.035, 0.0), tail: v(0.02, 0.5, 0.155) }
+        bird: true, size: 1.15
+    }
+}
+
+/// A skittle with a hat. Arms hang from the shoulders and fly up in a panic.
+pub struct Pawn { body: bloodshot.MeshId, hat: bloodshot.MeshId, arm: bloodshot.MeshId, cloth: bloodshot.V3 }
+
+@derive(Copy)
+pub struct Stand { at: bloodshot.V3, yaw: f32 = 0.0, tilt: f32 = 0.0, arms: f32 = 0.25 }
+
+pub fn pawn(mut g: bloodshot.Geometry3D, coat: bloodshot.V3, belt: bloodshot.V3, beard: bloodshot.V3, tall: bool) -> Pawn fails { bloodshot.Error } {
+    let skin = rgb(232u8, 178u8, 138u8)
+    let body: Vec<Blob> = [
+        Blob { a: v(0.0, 0.3, 0.0), b: v(0.0, 0.78, 0.0), ra: 0.32, rb: 0.2, ink: coat }
+        Blob { a: v(0.0, 0.05, 0.0), b: v(0.0, 0.25, 0.0), ra: 0.33, rb: 0.32, ink: belt, k: 0.05 }
+        Blob { a: v(0.0, 1.12, 0.0), b: v(0.0, 1.14, 0.0), ra: 0.235, rb: 0.235, ink: skin }
+        Blob { a: v(0.225, 1.1, 0.0), b: v(0.255, 1.09, 0.0), ra: 0.05, rb: 0.05, ink: rgb(222u8, 134u8, 110u8), k: 0.01 }
+        Blob { a: v(0.19, 1.03, -0.09), b: v(0.19, 1.03, 0.09), ra: 0.06, rb: 0.06, ink: beard, k: 0.02 }
+        Blob { a: v(0.12, 0.96, 0.0), b: v(0.14, 0.9, 0.0), ra: 0.14, rb: 0.08, ink: beard, k: 0.03 }
+        Blob { a: v(0.205, 1.18, 0.085), b: v(0.205, 1.18, 0.085), ra: 0.032, rb: 0.032, ink: BLACK }
+        Blob { a: v(0.205, 1.18, -0.085), b: v(0.205, 1.18, -0.085), ra: 0.032, rb: 0.032, ink: BLACK }
+    ]
+    let arm: Vec<Blob> = [
+        Blob { a: v(0.0, 0.0, 0.0), b: v(0.0, -0.32, 0.0), ra: 0.08, rb: 0.07, ink: coat }
+        Blob { a: v(0.0, -0.38, 0.0), b: v(0.0, -0.4, 0.0), ra: 0.075, rb: 0.075, ink: skin }
+    ]
+    let crown: f32 = if tall { 0.42 } else { 0.24 }
+    let hat = bloodshot.Mesh3D.lathe_profile([
+        profile(0.0, 0.0), profile(0.36, 0.0), profile(0.375, 0.02), profile(0.36, 0.04), profile(0.215, 0.06), profile(0.19, crown), profile(0.16, crown + 0.03), profile(0.0, crown + 0.03)
+    ], bloodshot.LatheOptions { segments: 64u32 })
+    Pawn { body: carve(mut g, move body, 0.012)?, arm: carve(mut g, move arm, 0.009)?, hat: g.add(move hat), cloth: belt }
+}
+
+pub fn Pawn.pose(toy: Pawn, mut s: bloodshot.Scene3D, q: Stand) {
+    let mat = lacquer()
+    let root = bloodshot.Transform3D.at(q.at).yaw(q.yaw).compose(hinge(v(0.0, 0.0, 0.0), q.tilt))
+    s.instance(toy.body, root, mat)
+    s.instance(toy.hat, root.compose(hinge(v(-0.02, 1.27, 0.0), 0.08)), bloodshot.Material3D { albedo: toy.cloth, roughness: 0.7 })
+    let axis = v(1.0, 0.0, 0.0)
+    s.instance(toy.arm, root.compose(bloodshot.Transform3D.at(v(0.0, 0.78, 0.22)).rotated_about(axis, -q.arms)), mat)
+    s.instance(toy.arm, root.compose(bloodshot.Transform3D.at(v(0.0, 0.78, -0.22)).rotated_about(axis, q.arms)), mat)
+}
+
+pub fn profile(r: f32, y: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, y) }

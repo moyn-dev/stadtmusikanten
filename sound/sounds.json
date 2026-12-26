@@ -1,0 +1,185 @@
+{
+  "music": [
+    {
+      "file": "dog/raw/bed.mp3",
+      "seconds": 32,
+      "prompt": "Gentle German folk-tale underscore for a wooden-toy stop-motion film. Small acoustic village band recorded close and dry: plucked double bass, warm low clarinet, a little nylon guitar. Walking tempo 92 bpm, D major, sparse, kind, slightly comic, plenty of space for a narrator. No drums, no percussion, no string pads, no vocals."
+    },
+    {
+      "file": "dog/raw/march.mp3",
+      "seconds": 14,
+      "prompt": "Joyful small acoustic German village band march for a wooden-toy stop-motion film: big felt-beater bass drum on every downbeat, plucked double bass, clarinet melody, accordion, snare rim clicks. 104 bpm, D major, starts at full energy on the very first beat with a big drum hit. Warm, handmade, comic, no vocals."
+    },
+    {
+      "file": "raw/m_title.mp3",
+      "seconds": 34,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Opening theme: a clear singable clarinet melody in the first seconds, sunrise mood, 92 bpm, then sparse under a narrator. No drums."
+    },
+    {
+      "file": "raw/m_cat.mp3",
+      "seconds": 42,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Sly and grumpy: slinky clarinet and pizzicato bass, tiptoe swing, 84 bpm, very sparse, room for speech. No drums."
+    },
+    {
+      "file": "raw/m_rooster.mp3",
+      "seconds": 36,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Bustling and a little nervous, bouncing guitar and accordion, 108 bpm, light, room for speech. No drums."
+    },
+    {
+      "file": "raw/m_parade.mp3",
+      "seconds": 16,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Cheerful walking march at sunset, felt bass drum on the beat, clarinet melody and accordion, 104 bpm, full from the first beat, ends gently."
+    },
+    {
+      "file": "raw/m_night.mp3",
+      "seconds": 34,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Night in the forest: low clarinet long notes, soft plucked bass, single guitar notes, minor key, mysterious but never frightening, 70 bpm. No drums."
+    },
+    {
+      "file": "raw/m_feast.mp3",
+      "seconds": 22,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Rowdy robbers' tavern tune: oompah accordion and bass, stomping feet, off-beat claps, 120 bpm."
+    },
+    {
+      "file": "raw/m_tower.mp3",
+      "seconds": 26,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Suspense on tiptoe: pizzicato bass steps climbing in pitch, short clarinet notes, each phrase one step higher, building anticipation, 90 bpm, stops on an unresolved chord. No drums."
+    },
+    {
+      "file": "raw/m_rout.mp3",
+      "seconds": 14,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Wild comic chase galop, very fast, 160 bpm, clarinet running, accordion pumping, bass drum and snare, full energy from the very first beat, ends with one final hit."
+    },
+    {
+      "file": "raw/m_rest.mp3",
+      "seconds": 30,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Lullaby by the fireplace: soft nylon guitar and low clarinet, slow, 66 bpm, tender, sleepy. No drums."
+    },
+    {
+      "file": "raw/m_end.mp3",
+      "seconds": 18,
+      "prompt": "Small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: plucked double bass, warm low clarinet, nylon guitar, a little accordion. D major family of keys, handmade, kind, slightly comic. Instrumental, no vocals. Closing theme: the singable clarinet melody returns with full band, warm and proud, 92 bpm, felt drum, ends on a clear final chord."
+    },
+    {
+      "file": "raw/m_credits.mp3",
+      "seconds": 26,
+      "prompt": "Joyful end-credits march of a small acoustic German village band for a wooden-toy stop-motion fairy-tale film, recorded close and dry: big felt-beater bass drum on every downbeat, plucked double bass, clarinet melody, accordion, snare rim clicks. 104 bpm, D major, full energy from the very first beat, strolling and good-humoured, one little clarinet solo in the middle, ends on a clear final chord with one drum hit. Instrumental, no vocals."
+    }
+  ],
+  "effects": [
+    {
+      "file": "dog/raw/hooves.mp3",
+      "seconds": 5,
+      "exact": 0.6,
+      "prompt": "Single donkey walking slowly on a dry sandy path, soft close hoof steps, no music, no voice"
+    },
+    {
+      "file": "dog/raw/birds.mp3",
+      "seconds": 30,
+      "exact": 0.5,
+      "prompt": "Quiet German countryside morning, a few songbirds, light breeze in grass, no music, no people"
+    },
+    {
+      "file": "dog/raw/pant.mp3",
+      "seconds": 6,
+      "exact": 0.6,
+      "prompt": "Old tired dog panting, close microphone, steady, no barking"
+    },
+    {
+      "file": "dog/raw/bark.mp3",
+      "seconds": 1.5,
+      "exact": 0.7,
+      "prompt": "One single joyful bark of a large old dog, close, dry, outdoors"
+    },
+    {
+      "file": "dog/raw/jump.mp3",
+      "seconds": 1.5,
+      "exact": 0.6,
+      "prompt": "Dog scrambling up and landing on a sandy path, paws and light dust, close, dry"
+    },
+    {
+      "file": "raw/crow.mp3",
+      "seconds": 3,
+      "exact": 0.6,
+      "prompt": "One loud proud rooster crow, close, outdoors, cock-a-doodle-doo"
+    },
+    {
+      "file": "raw/bray.mp3",
+      "seconds": 3.5,
+      "exact": 0.6,
+      "prompt": "Donkey braying loudly, hee-haw, close"
+    },
+    {
+      "file": "raw/howl.mp3",
+      "seconds": 3.5,
+      "exact": 0.6,
+      "prompt": "Large old dog howling and barking wildly, close"
+    },
+    {
+      "file": "raw/yowl.mp3",
+      "seconds": 3.5,
+      "exact": 0.6,
+      "prompt": "Cat yowling loudly and screeching, night, close"
+    },
+    {
+      "file": "raw/laugh.mp3",
+      "seconds": 8,
+      "exact": 0.6,
+      "prompt": "Three rough men laughing and feasting in a wooden room, mugs clinking, no clear words"
+    },
+    {
+      "file": "raw/crash.mp3",
+      "seconds": 2.5,
+      "exact": 0.6,
+      "prompt": "Window glass and wooden shutters smashing, plates falling, comic"
+    },
+    {
+      "file": "raw/run.mp3",
+      "seconds": 5,
+      "exact": 0.6,
+      "prompt": "Three heavy men running away in panic over wooden floor and then gravel, no voices"
+    },
+    {
+      "file": "raw/night.mp3",
+      "seconds": 30,
+      "exact": 0.6,
+      "prompt": "Quiet forest at night, crickets, one distant owl, no music"
+    },
+    {
+      "file": "raw/fire.mp3",
+      "seconds": 30,
+      "exact": 0.6,
+      "prompt": "Small fireplace crackling softly in a wooden room, no music"
+    },
+    {
+      "file": "raw/mill.mp3",
+      "seconds": 12,
+      "exact": 0.6,
+      "prompt": "Old wooden windmill turning slowly, creaking wood, soft wind, no music"
+    },
+    {
+      "file": "raw/flap.mp3",
+      "seconds": 1.5,
+      "exact": 0.6,
+      "prompt": "Rooster flapping its wings hard, short flight, close, no crowing"
+    },
+    {
+      "file": "raw/purr.mp3",
+      "seconds": 8,
+      "exact": 0.6,
+      "prompt": "Cat purring, close, calm"
+    },
+    {
+      "file": "raw/thump.mp3",
+      "seconds": 1,
+      "exact": 0.6,
+      "prompt": "One soft heavy thump, body landing on wood, short, dry"
+    },
+    {
+      "file": "raw/dawncrow.mp3",
+      "seconds": 3,
+      "exact": 0.6,
+      "prompt": "Distant rooster crow at sunrise in a quiet village"
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Bremer Stadtmusikanten: ein Film aus Code</title>
+<meta name="description" content="Ein Kurzfilm nach den Brüdern Grimm, viereinhalb Minuten lang. Ohne Kamera, ohne Puppen: Jedes Bild rechnet ein Programm. Der Code ist offen.">
+<link rel="canonical" href="https://stadtmusikanten.moyn.dev/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Die Bremer Stadtmusikanten: ein Film aus Code">
+<meta property="og:description" content="Ein Kurzfilm nach den Brüdern Grimm. Jedes Bild rechnet ein Programm. Der Code ist offen.">
+<meta property="og:image" content="https://stadtmusikanten.moyn.dev/img/card.jpg">
+<meta property="og:url" content="https://stadtmusikanten.moyn.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#b98468">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23df5a3c'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/libre-baskerville-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:LB;src:url(fonts/libre-baskerville-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:LB;src:url(fonts/libre-baskerville-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:LB;src:url(fonts/libre-baskerville-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--ink:#2b2119;--cream:#fff6e0;--sun:#df5a3c;--morning:#efe6d3;--noon:#cfe0df;--night:#16245c;--wood:#9a5b38;
+  --gut:clamp(20px,6vw,88px);--text:36rem}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:400 1.0625rem/1.7 LB,Baskerville,Georgia,serif;color:var(--ink);background:var(--morning)}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:4px}
+h1,h2{font-weight:700;line-height:1.12;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:clamp(1.6rem,3.6vw,2.5rem);margin-bottom:.7em}
+p+p{margin-top:1em}
+code,pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.84em}
+
+.hero{position:relative;color:var(--cream);background:#b98468}
+.hero img{width:100%;height:min(100svh,56.25vw);min-height:min(34rem,86svh);object-fit:cover;object-position:44% 100%}
+.hero div{position:absolute;inset:0 0 auto;padding:clamp(28px,6vh,72px) var(--gut) 0;text-align:center;text-shadow:0 2px 14px rgb(60 25 12/.7)}
+.hero .play{position:absolute;left:50%;bottom:clamp(16px,3.4vh,40px);transform:translateX(-50%);white-space:nowrap}
+.hero h1{font-size:clamp(2rem,6vw,4.6rem)}
+.hero p{font-style:italic;font-size:clamp(1rem,1.7vw,1.3rem);margin-top:.5em}
+.play{display:inline-flex;align-items:center;gap:.7em;padding:.8em 1.4em;background:var(--sun);color:#fff;font-weight:700;text-decoration:none;text-shadow:none;border-radius:4px}
+.play::before{content:"";border:solid transparent;border-width:.42em 0 .42em .7em;border-left-color:currentColor}
+.play:hover{background:#c4472b}
+
+section{padding:clamp(56px,10vh,120px) var(--gut)}
+.in{max-width:72rem;margin:auto}
+.t{max-width:var(--text)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,5vw,72px);align-items:center}
+.two img{border-radius:6px}
+pre{overflow-x:auto;padding:1em 1.2em;margin-top:1.4em;background:rgb(43 33 25/.08);border-left:4px solid var(--wood);line-height:1.6;tab-size:2}
+.noon{background:var(--noon)}
+.night{background:var(--night);color:var(--cream)}
+.night pre{background:rgb(255 255 255/.08);border-color:#f0b45a}
+.hint{font-style:italic;font-size:.92rem}
+
+.scrub{margin:2.4rem auto 0;max-width:max(20rem,calc(62svh*16/9))}
+.frame{aspect-ratio:16/9;background:#0e1840 url(img/tower.webp) 0 0/600% 900%;border-radius:6px 6px 0 0}
+.bar{padding:1rem 1.2rem 1.2rem;background:#0e1840;border-radius:0 0 6px 6px}
+.say{min-height:3.4em;text-align:center;font-size:clamp(1rem,2vw,1.25rem);display:grid;place-items:center}
+.bar label{display:flex;justify-content:space-between;align-items:baseline;gap:1em;flex-wrap:wrap}
+.bar output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:#f0b45a;cursor:ew-resize}
+
+.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:2.4rem;padding:0;list-style:none}
+.strip li{text-align:center;font-size:.72rem;font-variant-numeric:tabular-nums}
+.strip i{display:block;aspect-ratio:7/8;background:url(img/dog.webp) 0 0/600% 200%;border-radius:3px}
+.strip b{display:block;height:64px;margin:6px 0 4px;background:linear-gradient(var(--sun) 0 0) bottom/100% calc(var(--v)*100%) no-repeat rgb(43 33 25/.09)}
+.words{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-style:italic;font-size:1.1rem;margin-top:.3rem}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:16px}.words{display:none}}
+.end{padding-bottom:0}
+.end img{width:100%;margin-top:clamp(40px,7vh,80px)}
+footer{padding:1.6rem var(--gut) 2rem;background:var(--ink);color:var(--cream);font-size:.86rem;display:flex;flex-wrap:wrap;gap:.4em 2em;justify-content:space-between}
+footer nav{display:flex;gap:1.4em;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="img/parade.webp" width="1920" height="1080" alt="Esel mit Hahn auf dem Rücken, Hund und Katze ziehen im Abendrot an einem Wegweiser nach Bremen vorbei" fetchpriority="high">
+  <div>
+    <h1>Die Bremer Stadtmusikanten</h1>
+    <p>ein Film aus Code, nach den Brüdern Grimm</p>
+  </div>
+  <a class="play" href="https://youtu.be/oBMg1AkpMSI">Film ansehen (4:25)</a>
+</header>
+<main>
+<section><div class="in t">
+  <h2>Keine Kamera, keine Puppen, kein Atelier</h2>
+  <p>Der Film sieht aus, als hätte jemand Holzfiguren über einen Tisch geschoben und immer wieder auf den Auslöser gedrückt. Aber es gibt keinen Tisch. Figuren, Bäume, Licht und Kamera stehen als Text in einem Programm, und das Programm rechnet daraus 3180 Bilder.</p>
+  <p>Hier steht, wie das geht.</p>
+</div></section>
+
+<section class="noon"><div class="in two">
+  <div>
+    <h2>Der Esel ist eine Liste von Klumpen</h2>
+    <p>Jeder Klumpen hat zwei Enden, zwei Radien und eine Farbe. Das Programm verschmilzt sie zu einem Körper und lackiert ihn. Zwei davon ergeben schon Bauch und Hals:</p>
+<pre>Blob { a: v(-0.55, 1.22, 0.0), b: v(0.42, 1.24, 0.0),
+       ra: 0.40, rb: 0.36, ink: coat }
+Blob { a: v(0.45, 1.32, 0.0), b: v(0.92, 2.0, 0.0),
+       ra: 0.27, rb: 0.17, ink: coat, k: 0.25 }</pre>
+  </div>
+  <img src="img/donkey.webp" width="1920" height="1080" alt="Der Esel aus der Nähe, mit offenem Maul" loading="lazy">
+</div></section>
+
+<section class="night"><div class="in">
+  <div class="t">
+    <h2>Eine Zeit hinein, ein Bild heraus</h2>
+    <p>Kein Bild weiß etwas vom Bild davor. Das Programm bekommt nur eine Zeit und stellt danach alles auf: wer wo steht, wer gerade springt, wohin die Kamera schaut. So bauen die vier ihren Turm.</p>
+  </div>
+  <div class="scrub">
+    <div class="frame" id="frame" role="img" aria-label="Szene am Räuberhaus: Hund, Katze und Hahn steigen nacheinander auf den Esel"></div>
+    <div class="bar">
+      <p class="say" id="say"></p>
+      <label for="t"><span>Zieh an der Zeit</span><output id="out" for="t"></output></label>
+      <input type="range" id="t" min="0" max="53" value="7" step="1">
+    </div>
+  </div>
+<pre>let dog_at = hop(v(-2.9, 0.0, 0.35), v(x - 0.12, 1.6 + sag, 0.0), u1, 0.75)</pre>
+  <p class="hint t" style="margin-top:.8em">Der Sprung des Hundes: von hier, nach dort, wie weit schon, wie hoch.</p>
+</div></section>
+
+<section><div class="in">
+  <div class="t">
+    <h2>Der Mund folgt der Stimme</h2>
+    <p>Zuerst entstanden die Stimmen, dann die Bilder. Ein kleines Werkzeug misst zwölfmal in der Sekunde, wie laut ein Tier gerade spricht. Je lauter, desto weiter geht das Maul auf. Hier ist eine Sekunde Hund, zwölf Bilder mit ihren gemessenen Werten:</p>
+  </div>
+  <ol class="strip" id="strip"></ol>
+  <div class="words" aria-hidden="true"><span style="grid-column:1/3">»ich</span><span style="grid-column:3/6">bin</span><span style="grid-column:6/13">alt.«</span></div>
+  <div class="t" style="margin-top:2rem"><p>Mehr als zwölf Bilder in der Sekunde hat der Film nicht. Darum wirkt er wie Stop-Motion.</p></div>
+</div></section>
+
+<section class="night"><div class="in two">
+  <img src="img/rest.webp" width="1920" height="1080" alt="Die vier Tiere ruhen im Räuberhaus vor dem Kamin" loading="lazy">
+  <div>
+    <h2>Die Stimmen sind künstlich</h2>
+    <p>Alle Stimmen, die Musik und die Geräusche hat ElevenLabs erzeugt, nach einem Drehbuch mit Regieanweisungen wie »müde, gähnend«. Kein Mensch hat eine Zeile eingesprochen.</p>
+    <p>Die Sprecher bestimmen das Tempo. Jede Szene dauert so lange, wie ihre Sätze brauchen.</p>
+  </div>
+</div></section>
+
+<section class="noon"><div class="in t">
+  <h2>Selbst rechnen</h2>
+  <p>Der Code ist offen. Er braucht einen Mac mit Apple-Chip und <code>ffmpeg</code>. Das Skript holt die Film-Engine <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>, baut den Film und prüft ihn:</p>
+<pre>git clone https://github.com/moyn-dev/stadtmusikanten
+cd stadtmusikanten
+./build.sh render</pre>
+  <p style="margin-top:1.4em">Auf einem M3 Pro rechnet der ganze Film gut eine Stunde. Die Tonaufnahmen liegen nicht bei, aber Drehbuch und alle Anweisungen dafür. Ohne sie bleibt der Film stumm.</p>
+  <p><a href="https://github.com/moyn-dev/stadtmusikanten"><b>moyn-dev/stadtmusikanten auf GitHub</b></a></p>
+</div></section>
+
+<section class="end"><div class="in t">
+  <h2>Und Bremen?</h2>
+  <p>Dort kommen sie nie an, auch bei den Grimms nicht. Sie finden unterwegs ein Haus, in dem es ihnen besser gefällt.</p>
+  <p><a href="https://youtu.be/oBMg1AkpMSI"><b>Film ansehen</b></a></p>
+</div>
+<img src="img/statue.webp" width="1920" height="1080" alt="Das Denkmal: Esel, Hund, Katze und Hahn übereinander vor der aufgehenden Sonne" loading="lazy" style="margin-left:calc(-1*var(--gut));width:calc(100% + 2*var(--gut));max-width:none">
+</section>
+</main>
+<footer>
+  <span>Ein Film von Sebastian Korfmann, mit Claude</span>
+  <nav aria-label="Rechtliches"><a href="https://moyn.dev">moyn.dev</a><a href="https://moyn.dev/impressum.html">Impressum</a><a href="https://moyn.dev/datenschutz.html">Datenschutz</a></nav>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const t = $("t"), frame = $("frame"), out = $("out"), say = $("say");
+const lines = [[168.8, "Der Hund sprang auf den Esel."], [172.2, "Die Katze kletterte auf den Hund."], [175.2, "Und zuletzt flog der Hahn der Katze auf den Kopf."], [179.2, "»Alle bereit? Und eins … und zwei … und …«"]];
+function show() {
+  const i = +t.value, sec = 169 + i / 4;
+  frame.style.backgroundPosition = `${i % 6 * 20}% ${Math.floor(i / 6) * 12.5}%`;
+  out.textContent = `${sec.toFixed(2).replace(".", ",")} s`;
+  t.setAttribute("aria-valuetext", out.textContent);
+  say.textContent = lines.filter(l => l[0] <= sec).pop()[1];
+}
+t.addEventListener("input", show); show();
+$("strip").innerHTML = [.97, .31, 1, .84, .15, .92, .92, .83, .78, .51, 0, 0].map((v, i) =>
+  `<li style="--v:${v}"><i style="background-position:${i % 6 * 20}% ${i > 5 ? 100 : 0}%"></i><b></b>${v.toFixed(2).replace(".", ",")}</li>`).join("");
+</script>
+</body>
+</html>

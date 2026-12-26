@@ -1,0 +1,8 @@
+{
+  // stadtmusikanten.moyn.dev: one static page. Deploy with `npx wrangler deploy` from this folder.
+  "name": "stadtmusikanten-moyn-dev",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "stadtmusikanten.moyn.dev", "custom_domain": true }]
+}

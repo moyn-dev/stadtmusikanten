@@ -1,0 +1,281 @@
+/// Twelve shots. Every pose is a function of film time, so any frame can render alone.
+namespace bloodshot.stadtmusikanten
+
+/// Scene changes in seconds, set by the recorded voices (sound).
+pub const CUT: [f32; 13] = [7.5, 29.5, 63.7, 98.2, 126.2, 135.4, 149.0, 165.2, 184.0, 189.0, 196.0, 213.8, 229.4]
+/// Camera changes inside a scene.
+pub const INNER: [f32; 15] = [14.6, 17.35, 20.4, 22.5, 67.0, 75.4, 84.2, 89.35, 94.15, 102.4, 110.35, 114.5, 118.0, 121.7, 156.8]
+pub const RUN_S: f32 = 265.0
+
+pub struct Company {
+    donkey: Toy
+    dog: Toy
+    cat: Toy
+    rooster: Toy
+    miller: Pawn
+    chief: Pawn
+    thin: Pawn
+    red: Pawn
+    props: Props
+}
+
+pub fn hire(mut g: bloodshot.Geometry3D) -> Company fails { bloodshot.Error } {
+    let flour = rgb(240u8, 232u8, 216u8)
+    let ash = rgb(120u8, 112u8, 104u8)
+    let soot = rgb(44u8, 30u8, 26u8)
+    Company {
+        donkey: donkey(mut g)?, dog: dog(mut g)?, cat: cat(mut g)?, rooster: rooster(mut g)?
+        miller: pawn(mut g, flour, rgb(150u8, 170u8, 190u8), ash, false)?
+        chief: pawn(mut g, rgb(74u8, 92u8, 62u8), soot, soot, true)?
+        thin: pawn(mut g, rgb(60u8, 74u8, 112u8), rgb(38u8, 40u8, 58u8), rgb(170u8, 92u8, 40u8), false)?
+        red: pawn(mut g, rgb(150u8, 48u8, 42u8), rgb(64u8, 26u8, 26u8), ash, true)?
+        props: build_props(mut g)?
+    }
+}
+
+pub fn span(t: f32, from: f32, to: f32) -> f32 { ui.clamp01((t - from) / (to - from)) }
+/// Fast start, soft landing.
+pub fn glide(t: f32, from: f32, to: f32) -> f32 { bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.4, y1: 0.0, x2: 0.2, y2: 1.0 }, span(t, from, to)) }
+pub fn mix(a: f32, b: f32, u: f32) -> f32 { a + (b - a) * u }
+
+/// A ballistic hop between two marks.
+pub fn hop(a: bloodshot.V3, b: bloodshot.V3, u: f32, rise: f32) -> bloodshot.V3 {
+    let p = a.lerp(b, u)
+    v(p.x, p.y + 4.0 * rise * u * (1.0 - u), p.z)
+}
+
+/// Lips on syllables: open and shut `rate` times a second while `u` is inside the line.
+pub fn talk(t: f32, from: f32, to: f32) -> f32 {
+    if t < from || t >= to { return 0.0 }
+    0.32 * std.f32.abs(std.f32.sin((t - from) * 9.4))
+}
+
+/// Walk from x0 to x1. Legs swing only while the body moves.
+pub fn walk(t: f32, from: f32, to: f32, at: bloodshot.V3, x1: f32, pace: f32) -> Pose {
+    let u = span(t, from, to)
+    let live: f32 = if u > 0.0 && u < 1.0 { 1.0 } else { 0.0 }
+    let phase = (t - from) * std.f32.TAU * pace
+    Pose {
+        at: v(mix(at.x, x1, u), at.y + live * 0.05 * std.f32.abs(std.f32.sin(phase)), at.z)
+        phase, stride: 0.42 * live, tilt: 0.025 * live * std.f32.sin(phase * 2.0), nod: 0.07 * live * std.f32.sin(phase * 2.0 + 0.6)
+    }
+}
+
+pub fn paint(ink: bloodshot.V3) -> bloodshot.Material3D { bloodshot.Material3D { albedo: ink, roughness: 0.62 } }
+pub fn printed() -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(1.0, 1.0, 1.0), roughness: 0.85 } }
+pub fn glow(c: bloodshot.V3) -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(0.0, 0.0, 0.0), base_ior: 1.0, emission: c } }
+
+/// The mood of a landscape.
+@derive(Copy)
+pub struct Hour {
+    sun: bloodshot.V3
+    aim: bloodshot.V3
+    fill: bloodshot.V3
+    sky: bloodshot.V3
+    night: bool = false
+}
+
+pub fn morning() -> Hour { Hour { sun: v(5.2, 4.2, 2.9), aim: v(0.75, -0.95, -0.8), fill: v(0.36, 0.42, 0.52), sky: v(1.0, 0.86, 0.60) } }
+pub fn noon() -> Hour { Hour { sun: v(5.3, 4.7, 3.7), aim: v(0.5, -1.1, -0.75), fill: v(0.38, 0.44, 0.52), sky: v(0.56, 0.86, 1.0) } }
+pub fn dusk() -> Hour { Hour { sun: v(5.4, 2.7, 1.2), aim: v(-1.1, -0.55, -0.6), fill: v(0.27, 0.25, 0.38), sky: v(1.0, 0.58, 0.34) } }
+pub fn night() -> Hour { Hour { sun: v(0.30, 0.42, 0.80), aim: v(0.6, -0.9, -0.55), fill: v(0.032, 0.05, 0.115), sky: v(0.20, 0.32, 0.62), night: true } }
+
+pub fn lens(eye: bloodshot.V3, target: bloodshot.V3, fov: f32, focus: f32) -> bloodshot.Camera3D {
+    bloodshot.Camera3D { eye, target, fov_y_deg: fov, focus_distance: focus, lens_radius: 0.035 }
+}
+
+pub fn open(mut s: bloodshot.Scene3D, c: Company, cam: bloodshot.Camera3D, h: Hour, exposure: f32) {
+    let p = c.props
+    s.begin(cam, bloodshot.Trace3D {
+        spp: 32u32, bounces: 4u32, denoise_passes: 4u32, coverage_filter: 0.6, environment: h.fill, exposure, firefly_limit: 6.0
+    })
+    s.directional(p.card, h.aim, 1.6, h.sun)
+}
+
+/// Canvas, hills, hanging clouds and, by night, the moon and tin stars.
+pub fn landscape(mut s: bloodshot.Scene3D, c: Company, h: Hour, seed: f32) {
+    let p = c.props
+    let here = bloodshot.Transform3D {}
+    s.instance(p.sky, here, bloodshot.Material3D { albedo: h.sky, roughness: 1.0, base_ior: 1.0 })
+    s.instance(p.ground, here, printed())
+    s.instance(p.ridge_far, bloodshot.Transform3D.at(v(seed * 3.1, 0.0, -13.2)), paint(rgb(126u8, 158u8, 150u8)))
+    s.instance(p.ridge_mid, bloodshot.Transform3D.at(v(-seed * 2.3, 0.0, -11.0)), paint(rgb(120u8, 152u8, 104u8)))
+    s.instance(p.ridge_near, bloodshot.Transform3D.at(v(seed * 1.7, 0.0, -8.6)), paint(rgb(136u8, 160u8, 80u8)))
+    if h.night {
+        for i in 0..46 {
+            let k = i.to_f32()
+            let x = -21.0 + 42.0 * bloodshot.fract01(k * 0.618 + 0.13)
+            let y = 4.4 + 8.5 * bloodshot.fract01(k * 0.377 + 0.4)
+            let r = 0.022 + 0.026 * bloodshot.fract01(k * 0.83)
+            s.instance(p.ball, bloodshot.Transform3D.at(v(x, y, -14.7)).scaled(r, r, r), glow(v(2.6, 2.4, 1.8)))
+        }
+    } else {
+        for i in 0..4 {
+            let k = i.to_f32()
+            let at = v(-12.5 + 8.0 * k + seed, 6.4 + 0.9 * std.f32.sin(k * 2.3 + seed), -10.2 - 0.5 * k)
+            s.instance(p.cloud, bloodshot.Transform3D.at(at).scaled(1.15, 1.15, 1.15), printed())
+            s.instance(p.cord, bloodshot.Transform3D.at(at.add(v(0.0, 0.5, -0.05))), paint(v(0.3, 0.26, 0.2)))
+        }
+    }
+}
+
+pub fn hang(mut s: bloodshot.Scene3D, c: Company, at: bloodshot.V3, r: f32, ink: bloodshot.V3, shine: bool) {
+    let upright = bloodshot.Transform3D.at(at).pitch(1.5707963).scaled(r, r, r)
+    s.instance(c.props.disc, upright, if shine { glow(ink) } else { paint(ink) })
+    s.instance(c.props.cord, bloodshot.Transform3D.at(at.add(v(0.0, r * 0.95, -0.03))), paint(v(0.3, 0.26, 0.2)))
+}
+
+pub fn grove(mut s: bloodshot.Scene3D, c: Company, from: f32, step: f32, count: u64, firs: bool) {
+    for i in 0..count {
+        let k = i.to_f32()
+        let x = from + step * k + 0.7 * std.f32.sin(k * 4.7)
+        let z = -3.6 - 3.4 * bloodshot.fract01(k * 0.618)
+        let size = 0.85 + 0.55 * bloodshot.fract01(k * 0.37 + 0.2)
+        let pose = bloodshot.Transform3D.at(v(x, 0.0, z)).yaw(k).scaled(size, size, size)
+        s.instance(if firs || i % 3 == 1 { c.props.fir } else { c.props.oak }, pose, lacquer())
+    }
+}
+
+pub fn signpost(mut s: bloodshot.Scene3D, c: Company, at: bloodshot.V3, lean: f32) {
+    let root = bloodshot.Transform3D.at(at).compose(hinge(v(0.0, 0.0, 0.0), lean))
+    let wood = rgb(158u8, 112u8, 68u8)
+    s.instance(c.props.post, root, paint(wood.mul(0.75)))
+    let plate = root.compose(bloodshot.Transform3D.at(v(0.12, 1.82, 0.12)))
+    s.instance(c.props.board, plate, paint(wood.mul(1.15)))
+    s.instance(c.props.letters, plate.compose(bloodshot.Transform3D.at(v(-0.78, -0.18, 0.05))), paint(rgb(250u8, 238u8, 206u8)))
+}
+
+pub fn windmill(mut s: bloodshot.Scene3D, c: Company, at: bloodshot.V3, turn: f32) {
+    s.instance(c.props.mill, bloodshot.Transform3D.at(at), lacquer())
+    s.instance(c.props.sails, bloodshot.Transform3D.at(at.add(v(0.0, 3.2, 1.08))).rotated_about(AXIS_Z, turn), paint(rgb(150u8, 104u8, 66u8)))
+}
+
+pub fn title_shot(mut s: bloodshot.Scene3D, c: Company, t: f32) {
+    let h = morning()
+    let u = span(t, 0.0, 6.0)
+    open(mut s, c, lens(v(0.4, 2.2, 14.0 - 0.9 * u), v(0.4, 3.0, 0.0), 29.0, 14.0), h, 1.0)
+    landscape(mut s, c, h, 0.0)
+    hang(mut s, c, v(6.4, mix(0.6, 4.7, glide(t, 0.0, 4.5)), -9.6), 1.15, rgb(248u8, 178u8, 58u8), false)
+    windmill(mut s, c, v(-5.0, 0.0, -4.2), -t * 0.5)
+    grove(mut s, c, 0.5, 2.1, 5, false)
+    signpost(mut s, c, v(3.9, 0.0, -1.7), 0.03)
+}
+
+/// Up and down again inside a window.
+pub fn bell(t: f32, from: f32, to: f32) -> f32 { std.f32.sin(3.14159 * span(t, from, to)) }
+
+/// Endless walk on the spot of a moving mark.
+pub fn stride_at(t: f32, at: bloodshot.V3, pace: f32) -> Pose {
+    let phase = t * std.f32.TAU * pace
+    Pose {
+        at: v(at.x, at.y + 0.05 * std.f32.abs(std.f32.sin(phase)), at.z), phase, stride: 0.42
+        tilt: 0.025 * std.f32.sin(phase * 2.0), nod: 0.07 * std.f32.sin(phase * 2.0 + 0.6)
+    }
+}
+
+pub fn lamp(p: Props, at: bloodshot.V3, power: bloodshot.V3) -> bloodshot.PointLight3D {
+    bloodshot.PointLight3D { position: at, intensity: power, softening2: 0.12, radius: 0.09, specular_scale: 0.6 }
+}
+
+pub fn gait_at(t: f32, halt: bool, at: bloodshot.V3, pace: f32) -> Pose { if halt { Pose { at } } else { stride_at(t, at, pace) } }
+
+/// The doll's house, open to the camera, with fire and candle burning.
+pub fn house(mut s: bloodshot.Scene3D, c: Company, t: f32) {
+    let p = c.props
+    let here = bloodshot.Transform3D {}
+    s.instance(p.walls, here, paint(rgb(228u8, 200u8, 156u8)))
+    s.instance(p.timber, here, paint(rgb(92u8, 58u8, 36u8)))
+    s.instance(p.planks, here, paint(rgb(156u8, 108u8, 66u8)))
+    s.instance(p.roof, here, paint(rgb(168u8, 66u8, 44u8)))
+    s.instance(p.hearth, here, paint(rgb(150u8, 142u8, 132u8)))
+    let lick = 1.0 + 0.16 * std.f32.sin(t * 23.0) + 0.1 * std.f32.sin(t * 41.0)
+    s.instance(p.flame, bloodshot.Transform3D.at(v(7.28, 0.12, -2.1)).scaled(1.25, 1.35 * lick, 1.0), glow(v(10.0, 3.6, 0.6)))
+    s.point_light(p.card, lamp(p, v(7.25, 0.75, -1.35), v(7.4, 3.3, 1.0).mul(0.75 + 0.25 * lick)))
+    s.point_light(p.card, lamp(p, v(5.1, 3.9, 0.3), v(8.6, 5.2, 2.4)))
+}
+
+pub fn supper(mut s: bloodshot.Scene3D, c: Company, t: f32, full: bool) {
+    let p = c.props
+    let here = bloodshot.Transform3D {}
+    s.instance(p.table, here, paint(rgb(128u8, 82u8, 48u8)))
+    s.instance(p.plinth, bloodshot.Transform3D.at(v(4.7, 0.05, -1.62)).scaled(0.24, 0.38, 0.24), paint(rgb(128u8, 82u8, 48u8)))
+    s.instance(p.candle, bloodshot.Transform3D.at(v(4.65, 0.99, -0.75)), paint(rgb(244u8, 232u8, 204u8)))
+    let lick = 1.0 + 0.2 * std.f32.sin(t * 31.0)
+    s.instance(p.flame, bloodshot.Transform3D.at(v(4.65, 1.1, -0.75)).scaled(0.13, 0.22 * lick, 0.13), glow(v(16.0, 8.0, 2.4)))
+    s.point_light(p.card, lamp(p, v(4.65, 1.4, -0.6), v(2.4, 1.3, 0.5)))
+    s.instance(p.jug, bloodshot.Transform3D.at(v(3.75, 0.88, -0.5)), paint(rgb(92u8, 118u8, 140u8)))
+    let gold = bloodshot.Material3D { albedo: rgb(246u8, 190u8, 72u8), metallic: 1.0, roughness: 0.28 }
+    for i in 0..16 {
+        let k = i.to_f32()
+        let at = v(5.35 + 0.12 * std.f32.sin(k * 2.4) * (1.0 + 0.05 * k), 0.88 + 0.016 * bloodshot.fract01(k * 0.33) * 3.0, -0.45 + 0.12 * std.f32.cos(k * 2.4))
+        s.instance(p.coin, bloodshot.Transform3D.at(at), gold)
+    }
+    if full { s.instance(p.roast, bloodshot.Transform3D.at(v(4.3, 0.89, -0.4)).yaw(0.5).scaled(1.25, 1.25, 1.25), lacquer()) }
+}
+
+pub fn robbers_dine(mut s: bloodshot.Scene3D, c: Company, t: f32) {
+    let sway = std.f32.sin(t * 6.2832)
+    let laugh = std.f32.abs(std.f32.sin(t * 6.2832))
+    c.chief.pose(mut s, Stand { at: v(4.7, 0.42 + 0.05 * laugh, -1.62), yaw: -1.5708, tilt: 0.06 * sway, arms: 0.9 + 0.5 * laugh })
+    c.thin.pose(mut s, Stand { at: v(3.0, 0.08, -0.7), yaw: -0.25, tilt: -0.07 + 0.07 * sway, arms: 0.7 })
+    c.red.pose(mut s, Stand { at: v(6.35, 0.08, -0.6), yaw: 3.5, tilt: -0.07 - 0.07 * sway, arms: 0.7 })
+}
+
+pub fn yard(mut s: bloodshot.Scene3D, c: Company, h: Hour) {
+    landscape(mut s, c, h, 7.0)
+    hang(mut s, c, v(-5.2, 6.2, -9.5), 0.85, v(2.3, 2.15, 1.6), true)
+    for i in 0..6 {
+        let k = i.to_f32()
+        let size = 1.25 + 0.5 * bloodshot.fract01(k * 0.37)
+        s.instance(c.props.fir, bloodshot.Transform3D.at(v(-8.6 + 1.6 * k, 0.0, -3.4 - 2.0 * bloodshot.fract01(k * 0.618))).yaw(k).scaled(size, size, size), lacquer())
+    }
+}
+
+pub fn tiptoe(t: f32, from: f32, to: f32) -> f32 {
+    let beats = to - from
+    let k = std.num.clamp<f32>(t - from, 0.0, beats)
+    let whole = std.f32.floor(k)
+    (whole + ui.clamp01((k - whole) * 2.0)) / beats
+}
+
+/// The four of them stacked at the window. `sing` 0 to 1 opens every throat.
+@derive(Copy)
+pub struct Tower { x: f32, y: f32 = 0.0, z: f32 = 0.0, yaw: f32 = 0.0, sing: f32 = 0.0, beat: f32 = 0.0 }
+
+pub fn stack(mut s: bloodshot.Scene3D, c: Company, q: Tower) {
+    let root = bloodshot.Transform3D.at(v(q.x, q.y, q.z)).yaw(q.yaw)
+    let sway = 0.035 * q.sing * std.f32.sin(q.beat)
+    let a = q.sing * (0.45 + 0.35 * std.f32.sin(q.beat * 2.0))
+    let b = q.sing * (0.45 + 0.35 * std.f32.sin(q.beat * 2.0 + 2.0))
+    c.donkey.pose(mut s, Pose { at: root.point(v(0.0, 0.0, 0.0)), yaw: q.yaw, sing: 0.75 * a, nod: 0.22 * q.sing + sway })
+    c.dog.pose(mut s, Pose { at: root.point(v(-0.12, 1.6, 0.0)), yaw: q.yaw, tilt: sway, sing: b, nod: 0.25 * q.sing - sway, wag: 0.5 * std.f32.sin(q.beat * 3.0) })
+    c.cat.pose(mut s, Pose { at: root.point(v(-0.12, 2.46, 0.0)), yaw: q.yaw, tilt: sway * 1.6, sing: a * 1.1, nod: 0.3 * q.sing, wag: 0.5 * std.f32.sin(q.beat) })
+    c.rooster.pose(mut s, Pose { at: root.point(v(-0.1, 3.05, 0.0)), yaw: q.yaw, tilt: sway * 2.0, sing: b, nod: 0.4 * q.sing, wag: 0.12 + q.sing * (0.8 + 0.5 * std.f32.sin(q.beat * 4.0)) })
+}
+
+@derive(Copy)
+pub struct Flight { from: bloodshot.V3, start: f32, speed: f32, shock: f32 }
+
+pub fn flee(mut s: bloodshot.Scene3D, who: Pawn, t: f32, f: Flight) {
+    let go = std.num.max<f32>(t - f.start, 0.0)
+    let bounce = std.f32.abs(std.f32.sin(go * 12.5664))
+    let lane = ui.clamp01(go * 1.6)
+    let jump = 0.35 * bell(t, 79.25, 79.75)
+    // Round the front of the table, then straight through the door.
+    let x = f.from.x + f.speed * go
+    let z = if f.from.x < 6.0 { mix(f.from.z, -1.35, lane) } else { mix(f.from.z, -0.3, lane) }
+    let door = ui.clamp01((x - 6.2) / 1.6)
+    let at = v(x, mix(f.from.y, 0.06, lane) + jump + 0.22 * bounce * (if go > 0.0 { 1.0 } else { 0.0 }), mix(z, -0.3, door))
+    let yaw = mix(3.1416, 0.0, ui.clamp01(go * 3.0))
+    who.pose(mut s, Stand { at, yaw: if go > 0.0 { yaw } else { 3.1416 }, tilt: -0.22 * lane + 0.12 * std.f32.sin(go * 12.5664), arms: 0.7 + 1.9 * f.shock + 0.25 * std.f32.sin(t * 25.0) })
+}
+
+pub fn farmhouse(mut s: bloodshot.Scene3D, p: Props, root: bloodshot.Transform3D, lit: bool) {
+    s.instance(p.cottage, root, paint(rgb(240u8, 226u8, 198u8)))
+    s.instance(p.thatch, root, paint(rgb(178u8, 70u8, 46u8)))
+    s.instance(p.door, root.compose(bloodshot.Transform3D.at(v(0.0, 0.38, 0.58))), paint(rgb(92u8, 58u8, 38u8)))
+    for dx in [-0.65f32, 0.65f32] {
+        let pose = root.compose(bloodshot.Transform3D.at(v(dx, 0.7, 0.58)))
+        s.instance(p.pane, pose, if lit { glow(v(9.0, 5.0, 1.6)) } else { paint(rgb(70u8, 84u8, 100u8)) })
+    }
+}

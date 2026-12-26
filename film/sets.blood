@@ -1,0 +1,324 @@
+/// The painted stage: plywood hills, turned trees, a mill, a signpost and an open doll's house.
+namespace bloodshot.stadtmusikanten
+
+@derive(Copy)
+pub struct Block { lo: bloodshot.V3, hi: bloodshot.V3 }
+
+pub struct Props {
+    card: bloodshot.MeshId
+    ground: bloodshot.MeshId
+    sky: bloodshot.MeshId
+    ridge_near: bloodshot.MeshId
+    ridge_mid: bloodshot.MeshId
+    ridge_far: bloodshot.MeshId
+    fir: bloodshot.MeshId
+    oak: bloodshot.MeshId
+    cloud: bloodshot.MeshId
+    ball: bloodshot.MeshId
+    disc: bloodshot.MeshId
+    cord: bloodshot.MeshId
+    mill: bloodshot.MeshId
+    sails: bloodshot.MeshId
+    fence: bloodshot.MeshId
+    post: bloodshot.MeshId
+    board: bloodshot.MeshId
+    letters: bloodshot.MeshId
+    cottage: bloodshot.MeshId
+    thatch: bloodshot.MeshId
+    door: bloodshot.MeshId
+    pane: bloodshot.MeshId
+    walls: bloodshot.MeshId
+    timber: bloodshot.MeshId
+    planks: bloodshot.MeshId
+    roof: bloodshot.MeshId
+    hearth: bloodshot.MeshId
+    flame: bloodshot.MeshId
+    table: bloodshot.MeshId
+    coin: bloodshot.MeshId
+    jug: bloodshot.MeshId
+    roast: bloodshot.MeshId
+    candle: bloodshot.MeshId
+    plinth: bloodshot.MeshId
+}
+
+pub fn wave(x: f32, seed: f32) -> f32 {
+    std.f32.sin(x * 0.31 + seed) + 0.5 * std.f32.sin(x * 0.73 + seed * 2.7) + 0.22 * std.f32.sin(x * 1.61 + seed * 4.1)
+}
+
+pub fn ground(mut g: bloodshot.Geometry3D) -> bloodshot.MeshId fails { bloodshot.Error } {
+    let m = bloodshot.Mesh3D {}
+    let paint: Vec<bloodshot.Paint3D> = []
+    let nx: u64 = 520
+    let nz: u64 = 200
+    let grass = rgb(134u8, 158u8, 74u8)
+    let moss = rgb(104u8, 134u8, 62u8)
+    let sand = rgb(222u8, 192u8, 142u8)
+    for j in 0..(nz + 1) {
+        for i in 0..(nx + 1) {
+            let x = -39.0 + 78.0 * i.to_f32() / nx.to_f32()
+            let z = 9.0 - 26.0 * j.to_f32() / nz.to_f32()
+            let edge = 1.25 + 0.14 * wave(x * 2.4, 1.0)
+            let off = std.f32.abs(z) - edge
+            let grow = ui.clamp01(off * 0.6)
+            let y = grow * (0.05 + 0.055 * wave(x * 1.6 + z * 0.9, 2.0)) - 0.02 * ui.clamp01(1.0 - std.f32.abs(off) * 5.0)
+            m.vertex(v(x, y, z), v(0.0, 1.0, 0.0), x * 0.2, z * 0.2)
+            let n = grain(v(x * 0.7, z * 0.3, z * 0.9))
+            let turf = moss.lerp(grass, n)
+            let tint = sand.mul(0.86 + 0.16 * n).lerp(turf, ui.clamp01(0.5 + off * 9.0))
+            paint.push(bloodshot.Paint3D { tint, source: v(x, y, z) })
+        }
+    }
+    let row = nx + 1
+    for j in 0..nz {
+        for i in 0..nx {
+            let a = j * row + i
+            m.triangle(a, a + 1, a + row + 1)
+            m.triangle(a, a + row + 1, a + row)
+        }
+    }
+    bloodshot.mesh_recompute_normals(mut m)
+    g.painted_mesh(move m, paint.view_of())?
+}
+
+/// A white canvas that darkens toward the top. Each shot tints it.
+pub fn canvas(mut g: bloodshot.Geometry3D) -> bloodshot.MeshId fails { bloodshot.Error } {
+    let m = bloodshot.Mesh3D {}
+    let paint: Vec<bloodshot.Paint3D> = []
+    let steps: u64 = 24
+    for j in 0..(steps + 1) {
+        let u = j.to_f32() / steps.to_f32()
+        for x in [-60.0f32, 60.0f32] {
+            let p = v(x, -1.0 + 34.0 * u, -15.0)
+            m.vertex(p, v(0.0, 0.0, 1.0), 0.0, u)
+            let k = ui.clamp01(u * 2.6)
+            paint.push(bloodshot.Paint3D { tint: v(1.0 - 0.62 * k, 1.0 - 0.45 * k, 1.0 - 0.18 * k), source: p })
+        }
+    }
+    for j in 0..steps {
+        let a = j * 2
+        m.triangle(a, a + 1, a + 3)
+        m.triangle(a, a + 3, a + 2)
+    }
+    g.painted_mesh(move m, paint.view_of())?
+}
+
+pub fn ridge(mut g: bloodshot.Geometry3D, height: f32, seed: f32) -> bloodshot.MeshId {
+    let pts: Vec<bloodshot.Point2> = [bloodshot.pt2(-40.0, -0.5), bloodshot.pt2(40.0, -0.5)]
+    for i in 0..161 {
+        let x = 40.0 - 0.5 * i.to_f32()
+        pts.push(bloodshot.pt2(x, height + 0.42 * wave(x, seed)))
+    }
+    g.add(bloodshot.Mesh3D.extrude_polygon(pts.view_of(), [], bloodshot.ExtrudeOptions { depth: 0.14, bevel: 0.02 }))
+}
+
+pub fn blocks(mut g: bloodshot.Geometry3D, list: [Block]) -> bloodshot.MeshId {
+    let m = bloodshot.Mesh3D {}
+    for b in list { m.push_beveled_aabb(b.lo, b.hi, 0.018, 2) }
+    g.add(move m)
+}
+
+/// Block letters from flat laths, one unit of `h` tall and `0.62 h` apart.
+pub fn lettering(mut g: bloodshot.Geometry3D, text: str, h: f32) -> bloodshot.MeshId {
+    let m = bloodshot.Mesh3D {}
+    let x: f32 = 0.0
+    for ix in 0..text.len {
+        let c = text.byte(ix)
+        let bowl: [f32; 28] = [
+            0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.36, 1.0, 0.36, 1.0, 0.46, 0.76, 0.46, 0.76, 0.36, 0.52
+            0.36, 0.52, 0.0, 0.52, 0.0, 0.0, 0.0, 0.1, 0.0, 0.0, 0.0, 0.1
+        ]
+        let lines = Vec.with_capacity<f32>(40)
+        if c == 66u8 || c == 82u8 { for q in bowl { lines.push(q) } }
+        let more: Vec<f32> = match c {
+            66u8 => [0.36, 0.52, 0.5, 0.26, 0.5, 0.26, 0.36, 0.0, 0.36, 0.0, 0.0, 0.0]
+            82u8 => [0.24, 0.52, 0.48, 0.0]
+            69u8 => [0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.44, 1.0, 0.0, 0.52, 0.36, 0.52, 0.0, 0.0, 0.44, 0.0]
+            77u8 => [0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.28, 0.4, 0.28, 0.4, 0.56, 1.0, 0.56, 1.0, 0.56, 0.0]
+            _ => [0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.46, 0.0, 0.46, 0.0, 0.46, 1.0]
+        }
+        for q in more { lines.push(q) }
+        let i: u64 = 0
+        while i + 3 < lines.len() {
+            let a = v(x + lines[i] * h, lines[i + 1] * h, 0.0)
+            let b = v(x + lines[i + 2] * h, lines[i + 3] * h, 0.0)
+            let d = b.sub(a).unit().mul(0.045 * h)
+            m.push_tube(a.sub(d), b.add(d), bloodshot.TubeOptions { r0: 0.062 * h, r1: 0.062 * h, segments: 10 })
+            i += 4
+        }
+        x += (if c == 77u8 { 0.80 } else { 0.70 }) * h
+    }
+    g.add(move m)
+}
+
+pub const HOUSE_L: f32 = 1.6
+pub const HOUSE_R: f32 = 8.6
+pub const BEAM_Y: f32 = 4.62
+
+pub fn build_props(mut g: bloodshot.Geometry3D) -> Props fails { bloodshot.Error } {
+    let leaf = rgb(58u8, 104u8, 62u8)
+    let bark = rgb(112u8, 74u8, 46u8)
+    let fir: Vec<Blob> = [
+        Blob { a: v(0.0, 0.0, 0.0), b: v(0.0, 0.7, 0.0), ra: 0.11, rb: 0.1, ink: bark }
+        Blob { a: v(0.0, 0.85, 0.0), b: v(0.0, 1.75, 0.0), ra: 0.6, rb: 0.08, ink: leaf }
+        Blob { a: v(0.0, 1.5, 0.0), b: v(0.0, 2.3, 0.0), ra: 0.46, rb: 0.06, ink: rgb(70u8, 120u8, 70u8), k: 0.02 }
+        Blob { a: v(0.0, 2.05, 0.0), b: v(0.0, 2.95, 0.0), ra: 0.34, rb: 0.03, ink: rgb(84u8, 136u8, 78u8), k: 0.02 }
+    ]
+    let oak: Vec<Blob> = [
+        Blob { a: v(0.0, 0.0, 0.0), b: v(0.0, 1.2, 0.0), ra: 0.14, rb: 0.11, ink: bark }
+        Blob { a: v(0.0, 1.8, 0.0), b: v(0.0, 2.0, 0.0), ra: 0.68, rb: 0.6, ink: rgb(148u8, 160u8, 66u8) }
+        Blob { a: v(-0.45, 1.6, 0.1), b: v(-0.45, 1.65, 0.1), ra: 0.42, rb: 0.42, ink: rgb(132u8, 148u8, 58u8), k: 0.05 }
+        Blob { a: v(0.48, 1.65, 0.05), b: v(0.45, 1.75, 0.05), ra: 0.4, rb: 0.4, ink: rgb(164u8, 168u8, 70u8), k: 0.05 }
+    ]
+    let puff = rgb(250u8, 246u8, 236u8)
+    let cloud: Vec<Blob> = [
+        Blob { a: v(-0.8, 0.0, 0.0), b: v(0.9, 0.0, 0.0), ra: 0.3, rb: 0.26, ink: puff, flat: 2.5 }
+        Blob { a: v(-0.3, 0.25, 0.0), b: v(-0.25, 0.25, 0.0), ra: 0.42, rb: 0.42, ink: puff, flat: 3.0 }
+        Blob { a: v(0.35, 0.2, 0.0), b: v(0.4, 0.2, 0.0), ra: 0.34, rb: 0.34, ink: puff, flat: 3.0 }
+    ]
+    let lime = rgb(240u8, 228u8, 204u8)
+    let brick = rgb(176u8, 66u8, 46u8)
+    let soot = rgb(66u8, 46u8, 38u8)
+    let mill: Vec<Blob> = [
+        Blob { a: v(0.0, 0.5, 0.0), b: v(0.0, 3.0, 0.0), ra: 1.05, rb: 0.66, ink: lime }
+        Blob { a: v(0.0, 3.35, 0.0), b: v(0.0, 3.75, 0.0), ra: 0.72, rb: 0.3, ink: brick }
+        Blob { a: v(0.25, 0.3, 1.0), b: v(0.25, 0.85, 0.95), ra: 0.27, rb: 0.27, ink: soot, only_paint: true }
+        Blob { a: v(-0.15, 2.0, 0.85), b: v(-0.15, 2.12, 0.85), ra: 0.19, rb: 0.19, ink: soot, only_paint: true }
+        Blob { a: v(0.0, 3.2, 0.5), b: v(0.0, 3.2, 1.05), ra: 0.1, rb: 0.09, ink: soot, k: 0.02 }
+    ]
+    let sails = bloodshot.Mesh3D {}
+    for i in 0..4 {
+        let a = 1.5707963 * i.to_f32()
+        let along = v(std.f32.cos(a), std.f32.sin(a), 0.0)
+        let across = v(-along.y, along.x, 0.0)
+        sails.push_strut(along.mul(-0.1), along.mul(2.1), 0.045, 0.035)
+        sails.push_strut(along.mul(0.5).add(across.mul(0.42)), along.mul(2.05).add(across.mul(0.42)), 0.02, 0.02)
+        for j in 0..6 {
+            let foot = along.mul(0.5 + 0.31 * j.to_f32())
+            sails.push_strut(foot, foot.add(across.mul(0.42)), 0.022, 0.018)
+        }
+    }
+    let fence = bloodshot.Mesh3D {}
+    for i in 0..5 {
+        let x = -1.6 + 0.8 * i.to_f32()
+        fence.push_beveled_aabb(v(x - 0.06, 0.0, -0.05), v(x + 0.06, 0.92, 0.05), 0.02, 2)
+    }
+    fence.push_strut(v(-1.85, 0.36, 0.07), v(1.85, 0.4, 0.07), 0.03, 0.055)
+    fence.push_strut(v(-1.85, 0.72, 0.07), v(1.85, 0.68, 0.07), 0.03, 0.055)
+    let arrow: Vec<bloodshot.Point2> = [
+        bloodshot.pt2(-1.05, -0.3), bloodshot.pt2(1.0, -0.3), bloodshot.pt2(1.42, 0.0), bloodshot.pt2(1.0, 0.3), bloodshot.pt2(-1.05, 0.3)
+    ]
+    let cot = bloodshot.Mesh3D {}
+    cot.push_beveled_aabb(v(-1.15, 0.0, -0.62), v(1.15, 1.2, 0.58), 0.03, 2)
+    let thatch = bloodshot.Mesh3D {}
+    for side in [-1.0f32, 1.0f32] {
+        let pose = bloodshot.Transform3D.at(v(0.0, 1.62, -0.02 + side * 0.4)).rotated_about(v(1.0, 0.0, 0.0), side * 0.86)
+        thatch.push_beveled_box(v(2.7, 0.12, 1.32), 0.04, 2, pose)
+    }
+    thatch.push_beveled_aabb(v(0.55, 1.5, -0.2), v(0.85, 2.5, 0.1), 0.03, 2)
+    let flame: Vec<Blob> = [
+        Blob { a: v(0.0, 0.1, 0.0), b: v(0.0, 0.62, 0.0), ra: 0.17, rb: 0.02, ink: lime }
+        Blob { a: v(-0.2, 0.08, 0.03), b: v(-0.24, 0.4, 0.03), ra: 0.12, rb: 0.015, ink: lime, k: 0.05 }
+        Blob { a: v(0.2, 0.08, 0.03), b: v(0.25, 0.46, 0.03), ra: 0.12, rb: 0.015, ink: lime, k: 0.05 }
+    ]
+    let glaze = rgb(176u8, 98u8, 44u8)
+    let roast: Vec<Blob> = [
+        Blob { a: v(-0.08, 0.13, 0.0), b: v(0.1, 0.12, 0.0), ra: 0.15, rb: 0.12, ink: glaze }
+        Blob { a: v(0.1, 0.12, 0.1), b: v(0.27, 0.22, 0.12), ra: 0.07, rb: 0.03, ink: glaze, k: 0.03 }
+        Blob { a: v(0.1, 0.12, -0.1), b: v(0.27, 0.22, -0.12), ra: 0.07, rb: 0.03, ink: glaze, k: 0.03 }
+        Blob { a: v(0.0, 0.0, 0.0), b: v(0.0, 0.01, 0.0), ra: 0.04, rb: 0.04, ink: lime }
+    ]
+    let l = HOUSE_L
+    let r = HOUSE_R
+    let walls: [Block; 9] = [
+        Block { lo: v(l, 0.0, -2.75), hi: v(r, 5.0, -2.6) }
+        Block { lo: v(l, 0.0, -2.62), hi: v(l + 0.15, 1.5, 1.2) }
+        Block { lo: v(l, 4.42, -2.62), hi: v(l + 0.15, 5.0, 1.2) }
+        Block { lo: v(l, 1.45, -2.62), hi: v(l + 0.15, 4.47, -1.35) }
+        Block { lo: v(l, 1.45, 0.85), hi: v(l + 0.15, 4.47, 1.2) }
+        Block { lo: v(r - 0.15, 2.75, -2.62), hi: v(r, 5.0, 1.2) }
+        Block { lo: v(r - 0.15, 0.0, -2.62), hi: v(r, 2.8, -1.25) }
+        Block { lo: v(r - 0.15, 0.0, 0.75), hi: v(r, 2.8, 1.2) }
+        Block { lo: v(l + 0.1, -0.02, 1.1), hi: v(r - 0.1, 0.05, 1.22) }
+    ]
+    let timber = bloodshot.Mesh3D {}
+    for x in [1.87f32, 4.05f32, 6.15f32, 8.33f32] { timber.push_beveled_aabb(v(x - 0.1, 0.05, -2.62), v(x + 0.1, 4.95, -2.5), 0.015, 2) }
+    for y in [2.55f32, 4.86f32] { timber.push_beveled_aabb(v(l + 0.15, y - 0.09, -2.61), v(r - 0.15, y + 0.09, -2.48), 0.015, 2) }
+    timber.push_strut(v(1.95, 2.6, -2.56), v(3.95, 4.8, -2.56), 0.07, 0.07)
+    timber.push_strut(v(8.25, 2.6, -2.56), v(6.25, 4.8, -2.56), 0.07, 0.07)
+    timber.push_beveled_aabb(v(l - 0.1, 1.42, -1.42), v(l + 0.26, 1.54, 0.92), 0.02, 2)
+    timber.push_beveled_aabb(v(l - 0.05, 4.38, -1.42), v(l + 0.2, 4.5, 0.92), 0.02, 2)
+    timber.push_beveled_aabb(v(l - 0.05, 1.45, -1.44), v(l + 0.2, 4.45, -1.32), 0.02, 2)
+    timber.push_beveled_aabb(v(l - 0.05, 1.45, 0.82), v(l + 0.2, 4.45, 0.94), 0.02, 2)
+    timber.push_beveled_aabb(v(l, BEAM_Y - 0.12, -0.72), v(r, BEAM_Y + 0.1, -0.48), 0.03, 2)
+    for z in [-1.3f32, 0.8f32] { timber.push_beveled_aabb(v(r - 0.2, 0.0, z - 0.06), v(r + 0.05, 2.8, z + 0.06), 0.015, 2) }
+    timber.push_beveled_aabb(v(r - 0.2, 2.7, -1.36), v(r + 0.05, 2.84, 0.86), 0.015, 2)
+    let planks = bloodshot.Mesh3D {}
+    for i in 0..12 {
+        let z = -2.6 + 0.317 * i.to_f32()
+        planks.push_beveled_aabb(v(l + 0.1, -0.1, z), v(r - 0.02, 0.06, z + 0.305), 0.012, 2)
+    }
+    let roof = bloodshot.Mesh3D {}
+    let mid = 0.5 * (l + r)
+    for i in 0..9 {
+        let u0 = i.to_f32() / 9.0
+        let u1 = (i.to_f32() + 1.12) / 9.0
+        for side in [-1.0f32, 1.0f32] {
+            let a = v(mid + side * 4.15 * (1.0 - u0), 4.8 + 2.7 * u0 + 0.07, -0.75)
+            let b = v(mid + side * 4.15 * (1.0 - u1), 4.8 + 2.7 * u1, -0.75)
+            let lie = b.sub(a)
+            let pose = bloodshot.Transform3D.at(a.add(b).mul(0.5)).rotated_about(AXIS_Z, std.f32.atan2(lie.y, lie.x))
+            roof.push_beveled_box(v(lie.length(), 0.09, 4.3), 0.03, 2, pose)
+        }
+    }
+    let gable: Vec<bloodshot.Point2> = [bloodshot.pt2(l - 0.35, 4.95), bloodshot.pt2(r + 0.35, 4.95), bloodshot.pt2(mid, 7.52)]
+    roof.push_mesh(bloodshot.Mesh3D.extrude_polygon(gable.view_of(), [], bloodshot.ExtrudeOptions { depth: 0.12, bevel: 0.01 }),
+        bloodshot.Transform3D.at(v(0.0, 0.0, -2.68)))
+    let hearth: [Block; 5] = [
+        Block { lo: v(6.45, 0.05, -2.55), hi: v(6.8, 1.5, -1.75) }
+        Block { lo: v(7.75, 0.05, -2.55), hi: v(8.1, 1.5, -1.75) }
+        Block { lo: v(6.35, 1.45, -2.55), hi: v(8.2, 1.68, -1.65) }
+        Block { lo: v(6.7, 1.65, -2.55), hi: v(7.85, 5.0, -2.05) }
+        Block { lo: v(6.4, 0.03, -2.5), hi: v(8.15, 0.14, -1.55) }
+    ]
+    let table: [Block; 6] = [
+        Block { lo: v(3.35, 0.78, -1.15), hi: v(5.95, 0.88, -0.05) }
+        Block { lo: v(3.5, 0.05, -1.05), hi: v(3.64, 0.8, -0.91) }
+        Block { lo: v(5.66, 0.05, -1.05), hi: v(5.8, 0.8, -0.91) }
+        Block { lo: v(3.5, 0.05, -0.29), hi: v(3.64, 0.8, -0.15) }
+        Block { lo: v(5.66, 0.05, -0.29), hi: v(5.8, 0.8, -0.15) }
+        Block { lo: v(3.45, 0.62, -0.68), hi: v(5.85, 0.78, -0.52) }
+    ]
+    let sharp = bloodshot.LatheOptions { segments: 48u32 }
+    let jug = bloodshot.Mesh3D.lathe([
+        profile(0.0, 0.0), profile(0.1, 0.0), profile(0.13, 0.03), profile(0.15, 0.12), profile(0.12, 0.22)
+        profile(0.075, 0.3), profile(0.085, 0.36), profile(0.07, 0.36), profile(0.06, 0.3), profile(0.0, 0.28)
+    ], 48)
+    let plinth = bloodshot.Mesh3D.lathe_profile([
+        profile(0.0, 0.0), profile(1.75, 0.0), profile(1.75, 0.22), profile(1.6, 0.27), profile(1.5, 0.3)
+        profile(1.5, 0.78), profile(1.62, 0.83), profile(1.62, 0.95), profile(1.57, 1.0), profile(0.0, 1.0)
+    ], bloodshot.LatheOptions { segments: 96u32 })
+    let post = bloodshot.Mesh3D {}
+    post.push_beveled_aabb(v(-0.075, 0.0, -0.075), v(0.075, 2.2, 0.075), 0.02, 2)
+    let cord = bloodshot.Mesh3D {}
+    cord.push_tube(v(0.0, 0.0, 0.0), v(0.0, 20.0, 0.0), bloodshot.TubeOptions { r0: 0.012, r1: 0.012, segments: 6 })
+    Props {
+        card: g.add(bloodshot.Mesh3D.panel()), ground: ground(mut g)?, sky: canvas(mut g)?
+        ridge_near: ridge(mut g, 0.85, 0.4), ridge_mid: ridge(mut g, 1.7, 2.1), ridge_far: ridge(mut g, 2.7, 4.4)
+        fir: carve(mut g, move fir, 0.022)?, oak: carve(mut g, move oak, 0.024)?, cloud: carve(mut g, move cloud, 0.02)?
+        ball: g.add(bloodshot.Mesh3D.sphere(1.0, 3)), disc: g.add(bloodshot.Mesh3D.lathe_profile([
+            profile(0.0, -0.05), profile(0.97, -0.05), profile(1.0, -0.02), profile(1.0, 0.02), profile(0.97, 0.05), profile(0.0, 0.05)
+        ], bloodshot.LatheOptions { segments: 96u32 }))
+        cord: g.add(move cord), mill: carve(mut g, move mill, 0.026)?, sails: g.add(move sails), fence: g.add(move fence)
+        post: g.add(move post)
+        board: g.add(bloodshot.Mesh3D.extrude_polygon(arrow.view_of(), [], bloodshot.ExtrudeOptions { depth: 0.08, bevel: 0.015 }))
+        letters: lettering(mut g, "BREMEN", 0.36), cottage: g.add(move cot), thatch: g.add(move thatch), door: g.add(bloodshot.Mesh3D.slab_segs(v(0.4, 0.75, 0.06), 0.02, 2))
+        pane: g.add(bloodshot.Mesh3D.slab_segs(v(0.34, 0.34, 0.06), 0.02, 2))
+        walls: blocks(mut g, walls), timber: g.add(move timber), planks: g.add(move planks), roof: g.add(move roof)
+        hearth: blocks(mut g, hearth), flame: carve(mut g, move flame, 0.012)?, table: blocks(mut g, table)
+        coin: g.add(bloodshot.Mesh3D.lathe_profile([
+            profile(0.0, 0.0), profile(0.055, 0.0), profile(0.06, 0.004), profile(0.06, 0.012), profile(0.055, 0.016), profile(0.0, 0.016)
+        ], sharp))
+        jug: g.add(move jug), roast: carve(mut g, move roast, 0.008)?
+        candle: g.add(bloodshot.Mesh3D.cylinder(0.04, 0.22, 24, true)), plinth: g.add(move plinth)
+    }
+}
