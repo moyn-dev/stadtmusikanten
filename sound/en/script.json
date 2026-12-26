@@ -1,0 +1,70 @@
+{
+  "voices": {
+    "N": "0lp4RIz96WD1RUtvEu3Q",
+    "E": "BH9MXBxDsBzwMiouIxpj",
+    "H": "PPzYpIqttlTYA83688JI",
+    "K": "aAsWcN5jdLdiYG7Hq0YL",
+    "R": "o7bn7T3k6h58H9hn9j3y",
+    "M": "4Vl3K2x290GidNvuaLm7"
+  },
+  "scenes": {
+    "title": [["N", "[warm, inviting] The Bremen Town Musicians."]],
+    "mill": [
+      ["N", "[warm, unhurried] Once upon a time there was a donkey who had carried sacks to the mill for many a year. Now he was old, and the miller wanted to be rid of him."],
+      ["M", "[shouting angrily] Off with you! You're good for nothing now!"],
+      ["E", "[sighs] Oh well. [brightening] Then I'll just go to Bremen. And be a town musician!"]
+    ],
+    "dog": [
+      ["N", "[warm, unhurried] He had not gone far when he came upon an old hound lying by the road, panting as if he had run himself weary."],
+      ["E", "[kindly] Well now? What are you panting for?"],
+      ["H", "[weary, sad] Oh. I'm old. I'm no use for hunting any more. So my master wanted to do away with me."],
+      ["E", "[warm, encouraging] Then come with me to Bremen. I'll play the lute, and you can beat the drum."],
+      ["H", "[puzzled] Drum? [excited] Drum, I can do!"]
+    ],
+    "cat": [
+      ["N", "[warm, amused] Soon after, a cat was sitting on a fence, with a face like three days of rain."],
+      ["E", "[kindly, slow] Now then, old whiskers? Who's rubbed you up the wrong way?"],
+      ["K", "[grumpy, offended] I'm supposed to catch mice. At my age! I'd rather sit behind the stove and purr. So the farmer's wife wanted to drown me."],
+      ["H", "[eager, hoarse] Come along! We're making music."],
+      ["E", "[warmly] You know a thing or two about night music."],
+      ["K", "[flattered] Night music? [pause] [proudly] The neighbours still talk about it."]
+    ],
+    "rooster": [
+      ["N", "[amused] On a farmyard gate sat a rooster, screaming with all his might."],
+      ["E", "[wincing, kindly] That goes right through a body, that does. Whatever is the matter?"],
+      ["R", "[panicked, fast] Tomorrow is Sunday! There's guests coming! And I'm going in the soup!"],
+      ["E", "[calm, warm, slow] Oh, get away, you old redhead. Come with us. Something better than death you can find anywhere."],
+      ["R", "[puzzled] Anywhere? [pause] [excited] That's where I want to go!"]
+    ],
+    "parade": [["N", "[warm, unhurried] And so the four of them went on together. But Bremen was a long way off, and they could not reach it in a day."]],
+    "forest": [
+      ["N", "[quiet, mysterious] Night fell, and they were tired and hungry."],
+      ["R", "[excited whisper] Over there! There's a light burning!"],
+      ["E", "[dry, tired] Then let's be off. The lodgings here are poor."]
+    ],
+    "feast": [
+      ["N", "[quiet, conspiratorial] In the house, three robbers sat at a well-laid table, having a fine old time."],
+      ["H", "[whispering, longing] There's a roast in there."],
+      ["K", "[whispering, dry] That would do us nicely."],
+      ["E", "[whispering] Quiet. I have a plan."]
+    ],
+    "tower": [
+      ["N", "[quiet, tense, amused] The donkey stood at the window."],
+      ["N", "[quiet, tense, amused] The dog leapt onto the donkey."],
+      ["N", "[quiet, tense, amused] The cat climbed onto the dog."],
+      ["N", "[quiet, tense, amused] And last of all, the rooster flew up onto the cat's head."],
+      ["E", "[whispering] Everyone ready? [pause] And one … and two … and …"]
+    ],
+    "rout": [["M", "[terrified, screaming] A ghost! Run! Run!"]],
+    "rest": [
+      ["N", "[soft, warm, slow] The robbers never dared go back to the house. But the four musicians liked it there so much that they never wanted to leave."],
+      ["H", "[sleepy, murmuring] Hey? What about Bremen?"],
+      ["E", "[very sleepy, yawning] Tomorrow."]
+    ],
+    "statue": [["N", "[warm, smiling, slow] They never did get to Bremen. But there they stand to this day."]],
+    "credits": [
+      ["H", "[sleepy, hopeful, quiet] And Bremen?"],
+      ["E", "[very sleepy, yawning, content] Tomorrow."]
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+/// The English version. A new language is one more file like this one, and its recordings.
+namespace bloodshot.stadtmusikanten
+
+pub fn english() -> Tongue {
+    let clock: Vec<Mark> = []
+    for m in EN_CLOCK { clock.push(m) }
+    Tongue {
+        wav: "sound/en.wav", clock: move clock
+        donkey: by_letter(EN_DONKEY, EN_DONKEY_WORDS, 1u64), dog: by_letter(EN_DOG, EN_DOG_WORDS, 2u64)
+        cat: by_letter(EN_CAT, EN_CAT_WORDS, 3u64), rooster: by_letter(EN_ROOSTER, EN_ROOSTER_WORDS, 4u64)
+        words: Words {
+            title: "The Bremen Town Musicians", sub: "after the Brothers Grimm", end: "The End"
+            tale: "after the tale by the Brothers Grimm"
+            cast: "With the voices of"
+            roles: ["Storyteller", "Donkey", "Dog", "Cat", "Rooster", "Miller and robber chief"]
+            names: ["Grandfather Joe", "Peter Northern", "Pirate Marshal", "Harriet", "Alfwyn", "Matthew Schmitz"]
+            sound: "Voices, music and sound", sound_by: "artificial, made with ElevenLabs"
+            pictures: "Pictures", pictures_by: "computed with Bloodshot"
+            film: "A film by", film_by: "Sebastian Korfmann", film_with: "with Claude"
+            robbers: "No robbers were harmed.", roast: "The roast was."
+            scenes: ["Title", "Mill", "Dog", "Cat", "Rooster", "Together", "Night", "Robbers", "Tower", "Concert", "Rout", "Rest", "Statue", "Credits"]
+        }
+    }
+}

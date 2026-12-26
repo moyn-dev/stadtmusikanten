@@ -42,8 +42,8 @@ func save(path string, b []byte) {
 
 // record makes every take, piece of music and effect that is not there yet.
 // It needs the ElevenLabs CLI, signed in, on a plan with commercial rights.
-func record() {
-	for _, d := range []string{"takes", "raw", "tracks", "dog/takes", "dog/raw", "dog/tracks"} {
+func record(lang string) {
+	for _, d := range []string{lang + "/takes", lang + "/tracks", "raw", "dog/takes", "dog/raw", "dog/tracks"} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			log.Fatal(err)
 		}
@@ -52,12 +52,12 @@ func record() {
 		Voices map[string]string      `json:"voices"`
 		Scenes map[string][][2]string `json:"scenes"`
 	}
-	if err := json.Unmarshal(must(os.ReadFile("script.json")), &s); err != nil {
+	if err := json.Unmarshal(must(os.ReadFile(lang+"/script.json")), &s); err != nil {
 		log.Fatal(err)
 	}
 	for name, lines := range s.Scenes {
-		path := "takes/" + name
-		if name == "dog" {
+		path := lang + "/takes/" + name
+		if lang == "de" && name == "dog" {
 			path = "dog/takes/dog"
 		}
 		if !missing(path + ".wav") {
@@ -68,7 +68,7 @@ func record() {
 			in = append(in, map[string]string{"voice_id": s.Voices[l[0]], "text": l[1]})
 		}
 		out := eleven("text-to-dialogue", "convert_with_timestamps", "--inputs", string(must(json.Marshal(in))),
-			"--model-id", "eleven_v4", "--language-code", "de", "--output-format", "pcm_48000", "--format", "json")
+			"--model-id", "eleven_v4", "--language-code", lang, "--output-format", "pcm_48000", "--format", "json")
 		var r struct {
 			Audio string `json:"audio_base64"`
 		}

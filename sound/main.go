@@ -1,6 +1,14 @@
 // Command sound lays the recorded voices, the music and the effects of the
-// Stadtmusikanten on one clock. It writes film.wav, the mouth table for the
-// picture and the subtitles. Run it from sound with `go run .`; `go run . record` records everything first.
+// Stadtmusikanten on one clock. For one language it writes film.wav, the table
+// the picture reads, and the subtitles:
+//
+//	go run . de          the original
+//	go run . en          the English version
+//	go run . record en   record what is missing first
+//
+// All times below are the score: the clock of the German film, for which the
+// scenes were written. Another language stretches or shrinks the score under
+// its own lines and leaves everything between them alone.
 package main
 
 import (
@@ -14,13 +22,15 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 const (
 	rate  = 48000
-	run   = 265.0 // seconds, as RUN_S in shots.blood
+	run   = 265.0 // seconds of score, the length of the German film
 	poses = 12    // a second
-	table = "../film/mouths.blood"
+	// A scene may play this much faster under a short line. Past that, it waits.
+	quickest = 1.25
 )
 
 // line places one segment of a take. dB shifts it from the common voice level.
@@ -35,6 +45,7 @@ type line struct {
 var lines = []line{
 	{1.6, "title", 0, 0, 0},
 	{8.0, "mill", 0, 0, 0}, {17.4, "mill", 1, 0, -0.3}, {20.5, "mill", 2, 0, 0.1},
+	{31.10, "dog", 0, 0, 0}, {38.44, "dog", 1, 0, -0.1}, {41.12, "dog", 2, 0, 0.1}, {50.30, "dog", 3, 0, -0.1}, {55.94, "dog", 4, 0, 0.1},
 	{64.2, "cat", 0, 0, 0}, {70.9, "cat", 1, 0, -0.2}, {75.5, "cat", 2, 0, 0.2}, {84.3, "cat", 3, 0, -0.3}, {86.6, "cat", 4, 0, -0.1}, {89.5, "cat", 5, 0, 0.2},
 	{101.0, "rooster", 0, 0, 0}, {106.0, "rooster", 1, 0, -0.2}, {110.5, "rooster", 2, 0, 0.2}, {114.7, "rooster", 3, 0, -0.1}, {121.8, "rooster", 4, 0, 0.2},
 	{127.4, "parade", 0, 0, 0},
@@ -100,6 +111,39 @@ var effects = []sound{
 	{at: 255.2, stop: 264.8, file: "fire", dB: -12, in: 0.8, out: 1.5, loop: true, pan: 0.3},
 }
 
+// The dog scene. In German it was mixed first, by dog/mix.sh, and comes in one piece.
+var dogScene = []sound{
+	{at: 29.5, stop: 55.95, file: "../dog/raw/bed", dB: -5, in: 0.3, out: 0.85},
+	{at: 58.63, stop: 63.7, file: "../dog/raw/march", dB: -3, out: 1.5},
+	{at: 29.5, stop: 63.7, file: "../dog/raw/birds", dB: 1, in: 0.4, out: 1, loop: true},
+	{at: 29.9, stop: 33.9, file: "../dog/tracks/steps.wav", dB: 2, in: 1.4, loop: true},
+	{at: 33.7, stop: 39.7, file: "../dog/raw/pant", dB: 2, in: 0.6, out: 0.8},
+	{at: 58.2, stop: 59.6, file: "../dog/raw/jump", dB: -2},
+	{at: 59.6, stop: 60.8, file: "../dog/raw/bark", dB: -7},
+	{at: 60.1, stop: 63.7, file: "../dog/tracks/steps.wav", out: 1.4, loop: true},
+}
+
+// mark pins a second of the film to a second of the score.
+type mark struct{ film, score float64 }
+
+// clock runs through marks in order, straight from one to the next.
+type clock []mark
+
+func (c clock) film(score float64) float64 {
+	for i := 1; i < len(c); i++ {
+		if a, b := c[i-1], c[i]; score <= b.score || i == len(c)-1 {
+			return a.film + (score-a.score)*(b.film-a.film)/(b.score-a.score)
+		}
+	}
+	return score
+}
+
+// word is one spoken word, in seconds of film.
+type word struct {
+	text     string
+	from, to float64
+}
+
 func must[T any](v T, err error) T {
 	if err != nil {
 		if e, ok := err.(*exec.ExitError); ok {
@@ -156,11 +200,28 @@ func sides(pan float64) [2]float64 {
 	return [2]float64{1 - 0.35*math.Max(pan, 0), 1 + 0.35*math.Min(pan, 0)}
 }
 
+// on moves a sound from the score to the film. An effect keeps its length.
+func (s sound) on(c clock) sound {
+	long := s.stop - s.at
+	s.at, s.stop = c.film(s.at), c.film(s.stop)
+	if !s.loop && !strings.Contains(s.file, "m_") {
+		s.stop = s.at + long
+	}
+	return s
+}
+
 func add(bus []float32, s sound) {
-	x := decode("raw/"+s.file+".mp3", s.filter)
+	path := "raw/" + s.file
+	if !strings.HasSuffix(path, ".wav") {
+		path += ".mp3"
+	}
+	x := decode(path, s.filter)
 	gain, side := db(s.dB), sides(s.pan)
 	first, n := int(s.at*rate), int((s.stop-s.at)*rate)
 	skip := int(s.from * rate)
+	if missing := s.from + s.stop - s.at - float64(len(x)/2)/rate; missing > 0.05 && !s.loop && strings.Contains(s.file, "m_") {
+		log.Printf("SHORT: %s ends %.1f s early", s.file, missing)
+	}
 	for i := 0; i < n; i++ {
 		k := i + skip
 		if s.loop {
@@ -189,7 +250,49 @@ type take struct {
 	Segments []struct {
 		Start float64 `json:"start_time_seconds"`
 		End   float64 `json:"end_time_seconds"`
+		First int     `json:"character_start_index"`
+		Last  int     `json:"character_end_index"`
 	} `json:"voice_segments"`
+	Alignment struct {
+		Chars []string  `json:"characters"`
+		From  []float64 `json:"character_start_times_seconds"`
+		To    []float64 `json:"character_end_times_seconds"`
+	} `json:"alignment"`
+}
+
+// words reads the spoken words of one segment, in seconds of the take. What
+// stands in brackets is direction, not text.
+func (t take) words(seg int) []word {
+	var out []word
+	var now word
+	flush := func() {
+		if strings.IndexFunc(now.text, unicode.IsLetter) >= 0 {
+			out = append(out, now)
+		}
+		now = word{}
+	}
+	aside := false
+	for i := t.Segments[seg].First; i < t.Segments[seg].Last; i++ {
+		c := t.Alignment.Chars[i]
+		switch {
+		case c == "[":
+			flush()
+			aside = true
+		case c == "]":
+			aside = false
+		case aside:
+		case strings.TrimSpace(c) == "":
+			flush()
+		default:
+			if now.text == "" {
+				now.from = t.Alignment.From[i]
+			}
+			now.text += c
+			now.to = t.Alignment.To[i]
+		}
+	}
+	flush()
+	return out
 }
 
 var tag = regexp.MustCompile(`\[[^\]]*\] ?`)
@@ -201,19 +304,111 @@ func stamp(t float64) string {
 
 func main() {
 	log.SetFlags(0)
-	if len(os.Args) > 1 && os.Args[1] == "record" {
-		record()
+	lang, job := "de", ""
+	for _, a := range os.Args[1:] {
+		if a == "record" {
+			job = a
+		} else {
+			lang = a
+		}
+	}
+	if job == "record" {
+		record(lang)
 		return
 	}
-	size := 2 * int(math.Ceil(run*rate))
-	vox, bed, foley := make([]float32, size), make([]float32, size), make([]float32, size)
+	home := lang == "de"
 	var s script
-	if err := json.Unmarshal(must(os.ReadFile("script.json")), &s); err != nil {
+	if err := json.Unmarshal(must(os.ReadFile(lang+"/script.json")), &s); err != nil {
 		log.Fatal(err)
 	}
-	mouths := map[string][]float64{}
+
+	// Cut the lines out of the takes and see when each one starts and ends.
+	type spoken struct {
+		line
+		name, who, text string
+		x               []float32
+		gain            float64
+		from, to        float64 // in seconds from the start of x
+		words           []word
+	}
+	var said []spoken
+	for _, l := range lines {
+		q := spoken{line: l, name: fmt.Sprintf("%s-%d", l.scene, l.seg), who: s.Scenes[l.scene][l.seg][0]}
+		q.text = strings.TrimSpace(tag.ReplaceAllString(s.Scenes[l.scene][l.seg][1], ""))
+		if home && l.scene == "dog" {
+			said = append(said, q)
+			continue
+		}
+		var tk take
+		if err := json.Unmarshal(must(os.ReadFile(lang+"/takes/"+l.scene+".json")), &tk); err != nil {
+			log.Fatal(err)
+		}
+		g := tk.Segments[l.seg]
+		clip := lang + "/tracks/" + q.name + ".wav"
+		// The next speaker starts right on the segment border, so cut a hair early.
+		start := math.Max(g.Start-0.03, 0)
+		stop := g.End - 0.03
+		if l.seg == len(tk.Segments)-1 {
+			// The last segment may be marked too short. Nobody follows, so take it all.
+			stop = 1e3
+		}
+		f := fmt.Sprintf("atrim=%.3f:%.3f,asetpts=PTS-STARTPTS,highpass=f=65,afade=t=in:d=0.012,areverse,afade=t=in:d=0.04,areverse", start, stop)
+		if out, err := exec.Command("ffmpeg", "-v", "error", "-y", "-i", lang+"/takes/"+l.scene+".wav", "-af", f, clip).CombinedOutput(); err != nil {
+			log.Fatalf("%s: %s", clip, out)
+		}
+		q.x = decode(clip, "")
+		q.gain = db(-15 + l.dB - loudness(clip))
+		q.from = -1
+		for i := 0; i < len(q.x)/2; i++ {
+			if math.Abs(float64(q.x[2*i])*q.gain) > 0.02 {
+				q.to = float64(i) / rate
+				if q.from < 0 {
+					q.from = q.to
+				}
+			}
+		}
+		for _, w := range tk.words(l.seg) {
+			q.words = append(q.words, word{w.text, w.from - start, w.to - start})
+		}
+		said = append(said, q)
+	}
+
+	// The original writes down when its lines sound. Every other language bends the clock to fit.
+	score := map[string][2]float64{}
+	when := clock{{0, 0}}
+	if home {
+		for _, q := range said {
+			if q.x != nil {
+				score[q.name] = [2]float64{math.Round((q.at+q.from)*1000) / 1000, math.Round((q.at+q.to)*1000) / 1000}
+			}
+		}
+		for i, end := range []float64{37.6, 41.2, 50.3, 55.8, 59.0} {
+			score[fmt.Sprintf("dog-%d", i)] = [2]float64{[]float64{31.2, 38.5, 42.1, 50.4, 56.0}[i], end}
+		}
+		save("score.json", append(must(json.MarshalIndent(score, "", "  ")), '\n'))
+	} else {
+		if err := json.Unmarshal(must(os.ReadFile("score.json")), &score); err != nil {
+			log.Fatal(err)
+		}
+		for i := range said {
+			q, last := &said[i], when[len(when)-1]
+			w := score[q.name]
+			from := last.film + w[0] - last.score
+			long := math.Max(q.to-q.from, (w[1]-w[0])/quickest)
+			when = append(when, mark{from, w[0]}, mark{from + long, w[1]})
+			q.at = from - q.from
+			fmt.Printf("%-10s scene at %.2f of its speed\n", q.name, (w[1]-w[0])/long)
+		}
+	}
+	last := when[len(when)-1]
+	length := math.Ceil((last.film+run-last.score)*poses-1e-6) / poses
+	when = append(when, mark{length, last.score + length - last.film})
+
+	size := 2 * int(math.Ceil(length*rate))
+	vox, bed, foley := make([]float32, size), make([]float32, size), make([]float32, size)
+	mouths, words := map[string][]float64{}, map[string][]word{}
 	for _, who := range []string{"E", "H", "K", "R"} {
-		mouths[who] = make([]float64, int(math.Ceil(run*poses))+1)
+		mouths[who] = make([]float64, int(math.Ceil(length*poses))+1)
 	}
 	type sub struct {
 		from, to float64
@@ -221,48 +416,35 @@ func main() {
 	}
 	var subs []sub
 	end := 0.0
-	for _, l := range lines {
-		var tk take
-		if err := json.Unmarshal(must(os.ReadFile("takes/"+l.scene+".json")), &tk); err != nil {
-			log.Fatal(err)
+	for _, q := range said {
+		if q.x == nil {
+			subs = append(subs, sub{score[q.name][0], score[q.name][1], q.text})
+			continue
 		}
-		g := tk.Segments[l.seg]
-		who, text := s.Scenes[l.scene][l.seg][0], s.Scenes[l.scene][l.seg][1]
-		clip := fmt.Sprintf("tracks/%s-%d.wav", l.scene, l.seg)
-		// The next speaker starts right on the segment border, so cut a hair early.
-		f := fmt.Sprintf("atrim=%.3f:%.3f,asetpts=PTS-STARTPTS,highpass=f=65,afade=t=in:d=0.012,areverse,afade=t=in:d=0.04,areverse", math.Max(g.Start-0.03, 0), g.End-0.03)
-		if out, err := exec.Command("ffmpeg", "-v", "error", "-y", "-i", "takes/"+l.scene+".wav", "-af", f, clip).CombinedOutput(); err != nil {
-			log.Fatalf("%s: %s", clip, out)
-		}
-		x := decode(clip, "")
-		gain := db(-15 + l.dB - loudness(clip))
-		side, first := sides(l.pan), int(l.at*rate)
-		var from, to float64 = -1, 0
-		for i := 0; i < len(x)/2; i++ {
-			v := float64(x[2*i]) * gain
-			if math.Abs(v) > 0.02 {
-				to = float64(i) / rate
-				if from < 0 {
-					from = to
+		side, first := sides(q.pan), int(q.at*rate)
+		for i := 0; i < len(q.x)/2; i++ {
+			for c := range 2 {
+				if k := 2*(first+i) + c; k >= 0 {
+					vox[k] += float32(float64(q.x[2*i]) * q.gain * side[c])
 				}
 			}
-			for c := range 2 {
-				vox[2*(first+i)+c] += float32(v * side[c])
+		}
+		if q.at+q.from < end {
+			log.Printf("OVERLAP: %s starts at %.2f, the line before ends at %.2f", q.name, q.at+q.from, end)
+		}
+		end = q.at + q.to
+		fmt.Printf("%-12s %s %7.2f-%7.2f  gain %+5.1f dB\n", q.name, q.who, q.at+q.from, end, 20*math.Log10(q.gain))
+		subs = append(subs, sub{q.at + q.from, end + 0.3, q.text})
+		if m := mouths[q.who]; m != nil {
+			for _, w := range q.words {
+				words[q.who] = append(words[q.who], word{w.text, w.from + q.at, w.to + q.at})
 			}
-		}
-		if l.at+from < end {
-			log.Printf("OVERLAP: %s starts at %.2f, the line before ends at %.2f", clip, l.at+from, end)
-		}
-		end = l.at + to
-		fmt.Printf("%-12s %s %7.2f-%7.2f  gain %+5.1f dB\n", strings.TrimSuffix(clip[7:], ".wav"), who, l.at+from, end, 20*math.Log10(gain))
-		subs = append(subs, sub{l.at + from, end + 0.3, tag.ReplaceAllString(text, "")})
-		if m := mouths[who]; m != nil {
 			for p := range m {
 				a := int(float64(p)/poses*rate) - first
 				e := 0.0
 				for i := a; i < a+rate/poses; i++ {
-					if i >= 0 && i < len(x)/2 {
-						v := float64(x[2*i]) * gain
+					if i >= 0 && i < len(q.x)/2 {
+						v := float64(q.x[2*i]) * q.gain
 						e += v * v
 					}
 				}
@@ -272,10 +454,17 @@ func main() {
 		}
 	}
 	for _, m := range music {
-		add(bed, m)
+		add(bed, m.on(when))
 	}
 	for _, e := range effects {
-		add(foley, e)
+		add(foley, e.on(when))
+	}
+	if !home {
+		add(bed, dogScene[0].on(when))
+		add(bed, dogScene[1].on(when))
+		for _, e := range dogScene[2:] {
+			add(foley, e.on(when))
+		}
 	}
 	// Music steps back while somebody speaks: 9 dB, quick down, slow up.
 	env, duck := 0.0, 1.0
@@ -293,22 +482,38 @@ func main() {
 		}
 	}
 	// The dog scene was mixed first and keeps its own balance.
-	dog := decode("dog/tracks/premix.wav", "")
-	for i, first := 0, 2*int(29.5*rate); i < len(dog) && first+i < size; i++ {
-		mix[first+i] += dog[i]
+	if home {
+		dog := decode("dog/tracks/premix.wav", "")
+		for i, first := 0, 2*int(29.5*rate); i < len(dog) && first+i < size; i++ {
+			mix[first+i] += dog[i]
+		}
+		var jaws map[string][]float64
+		if err := json.Unmarshal(must(os.ReadFile("dog/jaws.json")), &jaws); err != nil {
+			log.Fatal(err)
+		}
+		for who, m := range jaws {
+			copy(mouths[who][int(29.5*poses):], m)
+		}
 	}
-	encode("tracks/premix.wav", mix)
-	gain := -16 - loudness("tracks/premix.wav")
-	if out, err := exec.Command("ffmpeg", "-v", "error", "-y", "-i", "tracks/premix.wav", "-af", fmt.Sprintf("volume=%.2fdB,alimiter=limit=0.80:attack=4:release=60:level=false", gain), "-c:a", "pcm_s16le", "film.wav").CombinedOutput(); err != nil {
+	premix, film := lang+"/tracks/premix.wav", lang+"/film.wav"
+	encode(premix, mix)
+	gain := -16 - loudness(premix)
+	if out, err := exec.Command("ffmpeg", "-v", "error", "-y", "-i", premix, "-af", fmt.Sprintf("volume=%.2fdB,alimiter=limit=0.80:attack=4:release=60:level=false", gain), "-c:a", "pcm_s16le", film).CombinedOutput(); err != nil {
 		log.Fatalf("%s", out)
 	}
-	fmt.Printf("gain %+.2f dB, film %.1f LUFS\n", gain, loudness("film.wav"))
+	fmt.Printf("gain %+.2f dB, film %.2f s, %.1f LUFS\n", gain, length, loudness(film))
 
 	var b strings.Builder
-	b.WriteString("/// Mouth opening per pose, twelve a second from the first frame, measured from the recordings.\n/// Written by sound; do not edit.\nnamespace bloodshot.stadtmusikanten\n")
+	up := strings.ToUpper(lang)
+	fmt.Fprintf(&b, "/// What the recordings in this language tell the picture. Written by sound; do not edit.\nnamespace bloodshot.stadtmusikanten\n\n")
+	fmt.Fprintf(&b, "/// Seconds of film against seconds of score.\npub const %s_CLOCK: [Mark; %d] = [\n", up, len(when))
+	for _, m := range when {
+		fmt.Fprintf(&b, "    Mark { film: %.3f, score: %.3f }\n", m.film, m.score)
+	}
+	b.WriteString("]\n\n/// How loud each animal is, twelve times a second from the first frame.")
 	for _, w := range [][2]string{{"E", "DONKEY"}, {"H", "DOG"}, {"K", "CAT"}, {"R", "ROOSTER"}} {
 		m := mouths[w[0]]
-		fmt.Fprintf(&b, "\npub const %s_MOUTH: [f32; %d] = [", w[1], len(m))
+		fmt.Fprintf(&b, "\npub const %s_%s: [f32; %d] = [", up, w[1], len(m))
 		for i, v := range m {
 			if i > 0 {
 				b.WriteString(", ")
@@ -317,29 +522,24 @@ func main() {
 		}
 		b.WriteString("]\n")
 	}
-	if err := os.WriteFile(table, []byte(b.String()), 0o644); err != nil {
-		log.Fatal(err)
-	}
-	dogLines := []sub{
-		{31.2, 37.6, "Er war noch nicht weit gekommen, da lag ein alter Jagdhund am Weg und japste, als hätte er sich müde gelaufen."},
-		{38.5, 41.2, "Na? Was japst du denn so?"}, {42.1, 50.3, "Ach. Ich bin alt. Zur Jagd tauge ich nicht mehr. Da wollte mein Herr mich totschlagen."},
-		{50.4, 55.8, "Dann komm mit nach Bremen. Ich spiele die Laute, und du schlägst die Pauke."}, {56.0, 59.0, "Pauke? Pauke kann ich!"},
-	}
-	var all []sub
-	for _, q := range subs {
-		if q.from > 60 && dogLines != nil {
-			all, dogLines = append(all, dogLines...), nil
+	// The engine knows lip shapes for English only.
+	if lang == "en" {
+		for _, w := range [][2]string{{"E", "DONKEY"}, {"H", "DOG"}, {"K", "CAT"}, {"R", "ROOSTER"}} {
+			fmt.Fprintf(&b, "\npub const %s_%s_WORDS: [bloodshot.viseme.TimedWord; %d] = [\n", up, w[1], len(words[w[0]]))
+			for _, q := range words[w[0]] {
+				fmt.Fprintf(&b, "    bloodshot.viseme.TimedWord { text: %q, start_s: %.3f, end_s: %.3f }\n", strings.TrimFunc(q.text, func(r rune) bool { return !unicode.IsLetter(r) }), q.from, q.to)
+			}
+			b.WriteString("]\n")
 		}
-		all = append(all, q)
 	}
+	save("../film/voices_"+lang+".blood", []byte(b.String()))
+
 	b.Reset()
-	for i, q := range all {
-		if i+1 < len(all) {
-			q.to = math.Min(q.to, all[i+1].from-0.02)
+	for i, q := range subs {
+		if i+1 < len(subs) {
+			q.to = math.Min(q.to, subs[i+1].from-0.02)
 		}
 		fmt.Fprintf(&b, "%d\n%s --> %s\n%s\n\n", i+1, stamp(q.from), stamp(q.to), q.text)
 	}
-	if err := os.WriteFile("../bremer-stadtmusikanten.srt", []byte(b.String()), 0o644); err != nil {
-		log.Fatal(err)
-	}
+	save("../"+map[string]string{"de": "bremer-stadtmusikanten", "en": "bremen-town-musicians"}[lang]+".srt", []byte(b.String()))
 }

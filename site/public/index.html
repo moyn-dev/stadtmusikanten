@@ -92,13 +92,36 @@ Blob { a: v(0.45, 1.32, 0.0), b: v(0.92, 2.0, 0.0),
   </div>
 </div></section>
 
+<section><div class="in">
+  <div class="t">
+    <h2>Ein Film, zwei Sprachen</h2>
+    <p>Die Szenen wissen nicht, in welcher Sprache sie spielen. Jede Sprache ist eine Tabelle mit ihren Texten, ihren Zeiten und ihren Mündern. Vor jedem Bild fragt das Programm diese Tabelle zweierlei: Wo sind wir in der Geschichte, und was machen die Gesichter?</p>
+  </div>
+<pre>let t = r.tongue.score(now)
+r.exposure(mut stage.scene3d, t, r.tongue.says(now))</pre>
+  <div class="two pair">
+    <img src="/img/title_de.webp" width="1200" height="675" alt="Das erste Bild mit deutschem Titel" loading="lazy">
+    <img src="/img/title_en.webp" width="1200" height="675" alt="Dasselbe Bild mit englischem Titel" loading="lazy">
+  </div>
+  <div class="t" style="margin-top:2rem">
+    <p>Der Takt aller Szenen kommt aus dem deutschen Film. Dauert ein englischer Satz länger, läuft die Geschichte so lange langsamer. In der ersten Szene braucht der Erzähler auf Deutsch 9,2 Sekunden, auf Englisch 9,9:</p>
+  </div>
+<pre>Mark { film: 8.015, score: 8.059 }
+Mark { film: 17.963, score: 17.241 }</pre>
+  <div class="t" style="margin-top:2rem">
+    <p>Auch die Münder stehen in der Tabelle. Auf Deutsch richten sie sich nach der Lautstärke. Auf Englisch folgen sie den Buchstaben: zu beim M, weit offen beim A. Und die englischen Tiere blinzeln.</p>
+    <p>Eine dritte Sprache wäre eine weitere Tabelle und neue Aufnahmen. Die Szenen bleiben, wie sie sind.</p>
+    <p><a href="https://youtu.be/4Ln4u1D7wr8" hreflang="en"><b>Die englische Fassung ansehen</b></a></p>
+  </div>
+</div></section>
+
 <section class="noon"><div class="in t">
   <h2>Selbst rechnen</h2>
   <p>Der Code ist offen. Er braucht einen Mac mit Apple-Chip und <code>ffmpeg</code>. Das Skript holt die Film-Engine <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>, baut den Film und prüft ihn:</p>
 <pre>git clone https://github.com/moyn-dev/stadtmusikanten
 cd stadtmusikanten
 ./build.sh render</pre>
-  <p style="margin-top:1.4em">Auf einem M3 Pro rechnet der ganze Film gut eine Stunde. Die Tonaufnahmen liegen nicht bei, aber Drehbuch und alle Anweisungen dafür. Ohne sie bleibt der Film stumm.</p>
+  <p style="margin-top:1.4em">Auf einem M3 Pro rechnet der ganze Film gut eine Stunde. Wer danach etwas ändert, rechnet nur die Stücke von fünf Sekunden neu, die anders aussehen. Die Tonaufnahmen liegen nicht bei, aber Drehbuch und alle Anweisungen dafür. Ohne sie bleibt der Film stumm.</p>
   <p><a href="https://github.com/moyn-dev/stadtmusikanten"><b>moyn-dev/stadtmusikanten auf GitHub</b></a></p>
 </div></section>
 

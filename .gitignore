@@ -1,12 +1,15 @@
 /bloodshot/
-/poses.mp4
 /bremer-stadtmusikanten.mp4
+/bremen-town-musicians.mp4
+/render/pieces/
 # Recordings are made, not shipped: see README, "Ton".
 *.wav
 *.mp3
-/sound/takes/
 /sound/raw/
-/sound/tracks/
+/sound/de/takes/
+/sound/de/tracks/
+/sound/en/takes/
+/sound/en/tracks/
 /sound/dog/takes/
 /sound/dog/raw/
 /sound/dog/tracks/

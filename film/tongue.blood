@@ -1,0 +1,92 @@
+/// What a language brings to the film: its words, its recording, its clock and its mouths.
+/// The scenes ask the tongue and never learn which language they play in.
+namespace bloodshot.stadtmusikanten
+
+/// Pins a second of the film to a second of the score.
+@derive(Copy)
+pub struct Mark { film: f32, score: f32 }
+
+/// One animal's face in one pose.
+@derive(Copy)
+pub struct Face { open: f32 = 0.0, shut: bool = false }
+
+/// All four faces in one pose.
+@derive(Copy)
+pub struct Say { donkey: Face, dog: Face, cat: Face, rooster: Face }
+
+pub struct Tongue {
+    words: Words
+    wav: str
+    clock: Vec<Mark>
+    donkey: Vec<Face>
+    dog: Vec<Face>
+    cat: Vec<Face>
+    rooster: Vec<Face>
+}
+
+/// The scenes are written against the score, the clock of the German film. Here is where it stands.
+pub fn Tongue.score(q: Tongue, film: f32) -> f32 {
+    for i in 1..q.clock.len() {
+        let a = q.clock[i - 1]
+        let b = q.clock[i]
+        if film < b.film { return a.score + (film - a.film) * ((b.score - a.score) / (b.film - a.film)) }
+    }
+    q.clock[q.clock.len() - 1].score
+}
+
+/// And the way back: when does this second of the score play?
+pub fn Tongue.film(q: Tongue, score: f32) -> f32 {
+    for i in 1..q.clock.len() {
+        let a = q.clock[i - 1]
+        let b = q.clock[i]
+        if score < b.score { return a.film + (score - a.score) * ((b.film - a.film) / (b.score - a.score)) }
+    }
+    q.run_s()
+}
+
+pub fn Tongue.run_s(q: Tongue) -> f32 { q.clock[q.clock.len() - 1].film }
+
+pub fn Tongue.says(q: Tongue, film: f32) -> Say {
+    let k = (film * 12.0 + 0.5).to_u64()
+    let last = q.donkey.len() - 1
+    let i = if k < last { k } else { last }
+    Say { donkey: q.donkey[i], dog: q.dog[i], cat: q.cat[i], rooster: q.rooster[i] }
+}
+
+/// Mouths that open as wide as the voice is loud.
+pub fn by_ear(loud: [f32]) -> Vec<Face> {
+    let out = Vec.with_capacity<Face>(loud.len)
+    for x in loud { out.push(Face { open: x }) }
+    out
+}
+
+fn width(x: bloodshot.viseme.Viseme) -> f32 {
+    match x {
+        .Rest => 0.0
+        .Mm => 0.0
+        .Fv => 0.15
+        .Th => 0.25
+        .Dd => 0.30
+        .Ch => 0.30
+        .Ee => 0.42
+        .Ooh => 0.45
+        .Eh => 0.62
+        .Oh => 0.80
+        .Ah => 1.0
+        .Aside => 0.1
+    }
+}
+
+/// Mouths that follow the letters: shut on M, wide on A. Sighs and yawns still go by ear.
+pub fn by_letter(loud: [f32], words: [bloodshot.viseme.TimedWord], seed: u64) -> Vec<Face> {
+    let cues = bloodshot.viseme.build_track(words, loud.len.to_f32() / 12.0, 12u64, bloodshot.viseme.Options { seed })
+    let out = Vec.with_capacity<Face>(loud.len)
+    let w: u64 = 0u64
+    for i in 0..loud.len {
+        let now = i.to_f32() / 12.0
+        while w < words.len && words[w].end_s + 0.15 < now { w += 1 }
+        let spoken = w < words.len && now > words[w].start_s - 0.15
+        out.push(Face { open: if spoken { width(cues[i].viseme) * (0.4 + 0.6 * loud[i]) } else { loud[i] }, shut: cues[i].blink })
+    }
+    out
+}

@@ -1,44 +1,59 @@
 # Die Bremer Stadtmusikanten
 
-A short film after the Brothers Grimm, four and a half minutes long, in German. There is no camera and there are no puppets: a program computes every picture.
+A short film after the Brothers Grimm, four and a half minutes long, in German and English. There is no camera and there are no puppets: a program computes every picture.
 
 ![The four walk past a signpost to Bremen at sunset](site/public/img/card.jpg)
 
-- **Watch it:** https://youtu.be/3fvroO8rPAI
+- **Watch it:** [in English](https://youtu.be/4Ln4u1D7wr8), [in German](https://youtu.be/3fvroO8rPAI)
 - **How it works, in pictures:** https://stadtmusikanten.moyn.dev/en/ ([German](https://stadtmusikanten.moyn.dev))
 
 The film runs on [Bloodshot](https://github.com/anomalyco/bloodshot), a film engine in the Blood language. A film there is a function from a time to a picture.
 
 ## Build it
 
-You need a Mac with an Apple chip, `git`, `rsync` and `ffmpeg`.
+You need a Mac with an Apple chip, `git`, `rsync`, `ffmpeg` and `go`.
 
 ```bash
-./build.sh          # fetch Bloodshot at the pinned version, build the film, check it
-./build.sh render   # the same, then render bremer-stadtmusikanten.mp4
+./build.sh            # fetch Bloodshot at the pinned version, build the film, check it
+./build.sh render en  # the same, then render bremen-town-musicians.mp4
 ```
 
-The render takes a bit over an hour on an M3 Pro. To look at single pictures first:
+`./build.sh render` without `en` makes the German film. A render takes a bit over an hour on an M3 Pro.
+
+`render/` keeps the film in pieces of five seconds. Next time it draws small pictures of the whole film first, which takes a minute or two, and renders only the pieces whose pictures have changed. `go run . -dry en` in that folder just says which ones. A change too small to show in those pictures goes unseen; `-all` renders everything.
+
+To look at single pictures first:
 
 ```bash
 cd bloodshot
-BLOODSHOT_SPP=8 ./target/stadtmusikanten --size 960x540 --scale 1 --stills stills --at f1560,f2172
+BLOODSHOT_SPP=8 ./target/stadtmusikanten --set lang=en --size 960x540 --scale 1 --stills stills --at f1560,f2172
 ```
 
 Do not pass `--size` to the final render. The captions are laid out for the film's own size.
 
-## Ton
+## Two languages
 
-The recordings are not in this repository, so the film is silent until you make your own. The words and stage directions are in `sound/script.json`, the prompts for music and effects in `sound/sounds.json`. With the [ElevenLabs CLI](https://elevenlabs.io) signed in, plus `go` and `jq`:
+The scenes never ask which language they play in. A language is one file with its texts, such as `film/english.blood`, and one table made from its recordings, `film/voices_en.blood`.
+
+- **Time.** The scenes are timed to the German film. We call that clock the score. The table pins the start and end of every line to it, and the story runs slower or faster under a line until the picture fits.
+- **Mouths.** The German ones open as wide as the voice is loud. The English ones follow the letters, with `bloodshot.viseme`, which knows English only.
+
+For a third language, write a script in `sound/`, record and mix it, add its text file, and name it in `run()` in `film/main.blood` and in `sound/main.go` and `render/main.go`.
+
+## Sound
+
+The recordings are not in this repository, so the film is silent until you make your own. The words and stage directions are in `sound/de/script.json` and `sound/en/script.json`, the prompts for music and effects in `sound/sounds.json`. With the [ElevenLabs CLI](https://elevenlabs.io) signed in, plus `go` and `jq`:
 
 ```bash
 cd sound
-go run . record     # voices, music, effects; uses up credits on your plan
-./dog/mix.sh        # the dog scene has its own mix
-go run .            # the whole film: film.wav, the mouth table, the subtitles
+go run . record de   # voices, music, effects; uses up credits on your plan
+./dog/mix.sh         # the German dog scene has its own mix
+go run . de          # film.wav, the table for the picture, the subtitles
+go run . record en   # the English voices; music and effects are the same
+go run . en
 ```
 
-New recordings run a little longer or shorter than the ones the film was cut to. `go run .` reports lines that overlap; move them in the table at the top of `sound/main.go`, and the pictures with them.
+Mix German before English: the English clock is set against the German lines. New German recordings run a little longer or shorter than the ones the film was cut to. `go run . de` reports lines that overlap; move them in the table at the top of `sound/main.go`, and the pictures with them.
 
 ## Where things are
 
@@ -48,8 +63,11 @@ New recordings run a little longer or shorter than the ones the film was cut to.
 | `film/sets.blood` | ground, sky, trees, mill, house, signpost |
 | `film/shots.blood` | cuts, light, walking and leaping |
 | `film/journey.blood`, `dog_scene.blood`, `night.blood`, `credits.blood` | the scenes |
-| `film/mouths.blood`, `dog_voices.blood` | how far each mouth opens, measured from the recordings |
-| `sound/` | the script, the prompts and the mixing tool, in Go |
+| `film/tongue.blood` | what a language brings: words, clock, mouths |
+| `film/deutsch.blood`, `english.blood` | the texts on screen |
+| `film/voices_de.blood`, `voices_en.blood` | clock and mouths, measured from the recordings |
+| `render/` | renders the pieces that changed and joins the film, in Go |
+| `sound/` | the scripts, the prompts and the mixing tool, in Go |
 | `site/` | the page at stadtmusikanten.moyn.dev |
 
 ## Licence

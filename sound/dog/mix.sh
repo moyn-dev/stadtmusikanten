@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 END=34.2
 FRAMES=411
-SCENE=../../film/dog_voices.blood
+JAWS=jaws.json
 # Where each take starts, in seconds. The takes keep their natural gaps.
 N1=1.6 E1=8.94 H1=11.62 E2=20.8 H2=26.44
 MARCH=29.13
@@ -26,13 +26,11 @@ place dog h1 $H1 h2 $H2
 
 # Jaw opening from loudness, one value per pose (12 a second).
 jaw() {
-  ffmpeg -v error -i "tracks/$2.wav" -af "asetnsamples=4000,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-" -f null - |
-  awk -F= -v name="$1" -v n=$FRAMES '/RMS_level/{db=$2; if(db=="-inf"||db<-60)db=-60; u=(db+34)/20; if(u<0)u=0; if(u>1)u=1; a[k++]=u}
-    END{printf "pub const %s: [f32; %d] = [", name, n; for(i=0;i<n;i++) printf "%s%.2f", (i?", ":""), (i<k?a[i]:0); print "]"}'
+  ffmpeg -v error -i "tracks/$1.wav" -af "asetnsamples=4000,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-" -f null - |
+  awk -F= -v n=$FRAMES '/RMS_level/{db=$2; if(db=="-inf"||db<-60)db=-60; u=(db+34)/20; if(u<0)u=0; if(u>1)u=1; a[k++]=u}
+    END{for(i=0;i<n;i++) printf "%s%.2f", (i?", ":""), (i<k?a[i]:0)}'
 }
-{ echo "/// Jaw opening per pose, measured from the recordings. Written by sound/dog/mix.sh."
-  echo "namespace bloodshot.stadtmusikanten"; echo
-  jaw DONKEY_JAW donkey; jaw DOG_JAW dog; } > "$SCENE"
+echo "{\"E\": [$(jaw donkey)], \"H\": [$(jaw dog)]}" > "$JAWS"
 
 # Four single hoof steps, half a second apart, looped for a walk.
 ffmpeg -v error -y -i raw/hooves.mp3 -filter_complex "[0]asplit=4[a][b][c][d];

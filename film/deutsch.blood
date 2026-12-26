@@ -1,0 +1,23 @@
+/// The original.
+namespace bloodshot.stadtmusikanten
+
+pub fn deutsch() -> Tongue {
+    let clock: Vec<Mark> = []
+    for m in DE_CLOCK { clock.push(m) }
+    Tongue {
+        wav: "sound/de.wav", clock: move clock
+        donkey: by_ear(DE_DONKEY), dog: by_ear(DE_DOG), cat: by_ear(DE_CAT), rooster: by_ear(DE_ROOSTER)
+        words: Words {
+            title: "Die Bremer Stadtmusikanten", sub: "nach den Brüdern Grimm", end: "Ende"
+            tale: "nach dem Märchen der Brüder Grimm"
+            cast: "Es sprachen"
+            roles: ["Erzähler", "Esel", "Hund", "Katze", "Hahn", "Müller und Räuberhauptmann"]
+            names: ["Thomas", "Rumble Rufus", "Willy Lübke", "Nörgel Nadja", "Rupert", "Roderich"]
+            sound: "Stimmen, Musik und Geräusche", sound_by: "künstlich erzeugt mit ElevenLabs"
+            pictures: "Bilder", pictures_by: "gerechnet mit Bloodshot"
+            film: "Ein Film von", film_by: "Sebastian Korfmann", film_with: "mit Claude"
+            robbers: "Kein Räuber kam zu Schaden.", roast: "Der Braten schon."
+            scenes: ["Titel", "Mühle", "Hund", "Katze", "Hahn", "Zu viert", "Nacht", "Räuber", "Turm", "Konzert", "Flucht", "Ruhe", "Denkmal", "Abspann"]
+        }
+    }
+}

@@ -20,36 +20,51 @@ pub fn Credit.x(q: Credit) -> f32 {
     }
 }
 
-fn pair(y: f32, role: str, name: str, mut out: Vec<Credit>) {
-    out.push(Credit { from: 234.2, to: 241.3, y, size: 21.0, text: role.clone(), side: Side.Role })
-    out.push(Credit { from: 234.2, to: 241.3, y, size: 21.0, text: name.clone(), side: Side.Name })
+/// Every text on screen, in one language.
+pub struct Words {
+    title: str
+    sub: str
+    end: str
+    tale: str
+    cast: str
+    roles: Vec<str>
+    names: Vec<str>
+    sound: str
+    sound_by: str
+    pictures: str
+    pictures_by: str
+    film: str
+    film_by: str
+    film_with: str
+    robbers: str
+    roast: str
+    scenes: Vec<str>
 }
 
-pub fn credits() -> Vec<Credit> {
+pub fn credits(w: Words) -> Vec<Credit> {
     let out: Vec<Credit> = [
-        Credit { from: 229.9, to: 233.9, y: 96.0, size: 40.0, text: "Die Bremer Stadtmusikanten" }
-        Credit { from: 229.9, to: 233.9, y: 154.0, size: 21.0, text: "nach dem Märchen der Brüder Grimm" }
-        Credit { from: 234.2, to: 241.3, y: 56.0, size: 28.0, text: "Es sprachen" }
-        Credit { from: 241.6, to: 246.1, y: 74.0, size: 21.0, text: "Stimmen, Musik und Geräusche" }
-        Credit { from: 241.6, to: 246.1, y: 104.0, size: 28.0, text: "künstlich erzeugt mit ElevenLabs" }
-        Credit { from: 241.6, to: 246.1, y: 166.0, size: 21.0, text: "Bilder" }
-        Credit { from: 241.6, to: 246.1, y: 196.0, size: 28.0, text: "gerechnet mit Bloodshot" }
-        Credit { from: 246.4, to: 250.5, y: 84.0, size: 21.0, text: "Ein Film von" }
-        Credit { from: 246.4, to: 250.5, y: 114.0, size: 40.0, text: "Sebastian Korfmann" }
-        Credit { from: 246.4, to: 250.5, y: 172.0, size: 21.0, text: "mit Claude" }
-        Credit { from: 250.8, to: 254.9, y: 104.0, size: 28.0, text: "Kein Räuber kam zu Schaden." }
-        Credit { from: 251.9, to: 254.9, y: 150.0, size: 28.0, text: "Der Braten schon." }
+        Credit { from: 229.9, to: 233.9, y: 96.0, size: 40.0, text: w.title.clone() }
+        Credit { from: 229.9, to: 233.9, y: 154.0, size: 21.0, text: w.tale.clone() }
+        Credit { from: 234.2, to: 241.3, y: 56.0, size: 28.0, text: w.cast.clone() }
+        Credit { from: 241.6, to: 246.1, y: 74.0, size: 21.0, text: w.sound.clone() }
+        Credit { from: 241.6, to: 246.1, y: 104.0, size: 28.0, text: w.sound_by.clone() }
+        Credit { from: 241.6, to: 246.1, y: 166.0, size: 21.0, text: w.pictures.clone() }
+        Credit { from: 241.6, to: 246.1, y: 196.0, size: 28.0, text: w.pictures_by.clone() }
+        Credit { from: 246.4, to: 250.5, y: 84.0, size: 21.0, text: w.film.clone() }
+        Credit { from: 246.4, to: 250.5, y: 114.0, size: 40.0, text: w.film_by.clone() }
+        Credit { from: 246.4, to: 250.5, y: 172.0, size: 21.0, text: w.film_with.clone() }
+        Credit { from: 250.8, to: 254.9, y: 104.0, size: 28.0, text: w.robbers.clone() }
+        Credit { from: 251.9, to: 254.9, y: 150.0, size: 28.0, text: w.roast.clone() }
     ]
-    pair(104.0, "Erzähler", "Thomas", mut out)
-    pair(132.0, "Esel", "Rumble Rufus", mut out)
-    pair(160.0, "Hund", "Willy Lübke", mut out)
-    pair(188.0, "Katze", "Nörgel Nadja", mut out)
-    pair(216.0, "Hahn", "Rupert", mut out)
-    pair(244.0, "Müller und Räuberhauptmann", "Roderich", mut out)
+    for i in 0..w.roles.len() {
+        let y = 104.0 + 28.0 * i.to_f32()
+        out.push(Credit { from: 234.2, to: 241.3, y, size: 21.0, text: w.roles[i].clone(), side: Side.Role })
+        out.push(Credit { from: 234.2, to: 241.3, y, size: 21.0, text: w.names[i].clone(), side: Side.Name })
+    }
     out
 }
 
-pub fn credits_shot(mut s: bloodshot.Scene3D, c: Company, t: f32) {
+pub fn credits_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
     let h = dusk()
     open(mut s, c, lens(v(0.0, 2.3, 17.0), v(0.0, 3.75, 0.0), 29.0, 17.0), h, 1.0)
     landscape(mut s, c, h, 9.0)
@@ -59,10 +74,10 @@ pub fn credits_shot(mut s: bloodshot.Scene3D, c: Company, t: f32) {
     let x = 10.4 - 0.87 * (t - 229.4)
     let left = 3.14159f32
     let q = stride_at(t, v(x, 0.0, 0.0), 0.7)
-    c.donkey.pose(mut s, Pose { yaw: left, wag: 0.3 * std.f32.sin(t * 2.6), ..q })
+    c.donkey.pose(mut s, Pose { yaw: left, shut: say.donkey.shut, wag: 0.3 * std.f32.sin(t * 2.6), ..q })
     // Only the rooster looks back at the sign.
     let back = glide(t, 242.6, 243.1) - glide(t, 245.0, 245.6)
-    c.rooster.pose(mut s, Pose { at: q.at.add(v(0.35, 1.61, 0.0)), yaw: left, wag: 0.12 + 0.3 * bell(t, 245.0, 245.6), turn: 2.5 * back })
-    c.dog.pose(mut s, Pose { yaw: left, wag: 0.6 * std.f32.sin(t * 17.0), ..stride_at(t, v(x + 2.5, 0.0, 0.2), 1.05) })
-    c.cat.pose(mut s, Pose { yaw: left, wag: 0.3 * std.f32.sin(t * 3.0), ..stride_at(t, v(x + 4.1, 0.0, 0.1), 1.4) })
+    c.rooster.pose(mut s, Pose { at: q.at.add(v(0.35, 1.61, 0.0)), yaw: left, shut: say.rooster.shut, wag: 0.12 + 0.3 * bell(t, 245.0, 245.6), turn: 2.5 * back })
+    c.dog.pose(mut s, Pose { yaw: left, shut: say.dog.shut, wag: 0.6 * std.f32.sin(t * 17.0), ..stride_at(t, v(x + 2.5, 0.0, 0.2), 1.05) })
+    c.cat.pose(mut s, Pose { yaw: left, shut: say.cat.shut, wag: 0.3 * std.f32.sin(t * 3.0), ..stride_at(t, v(x + 4.1, 0.0, 0.1), 1.4) })
 }

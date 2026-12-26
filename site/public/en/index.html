@@ -35,12 +35,12 @@
     <h1>The Bremen Town Musicians</h1>
     <p>a film made of code, after the Brothers Grimm</p>
   </div>
-  <a class="play" href="https://youtu.be/3fvroO8rPAI">Watch (4:25, in German)</a>
+  <a class="play" href="https://youtu.be/4Ln4u1D7wr8">Watch (4:30)</a>
 </header>
 <main>
 <section><div class="in t">
   <h2>No camera, no puppets, no studio</h2>
-  <p>The film looks as if someone had pushed wooden figures across a table and pressed the shutter again and again. But there is no table. The figures, trees, light and camera are text in a program, and from that text the program computes 3180 pictures.</p>
+  <p>The film looks as if someone had pushed wooden figures across a table and pressed the shutter again and again. But there is no table. The figures, trees, light and camera are text in a program, and from that text the program computes 3240 pictures.</p>
   <p>Here is how it works.</p>
 </div></section>
 
@@ -76,7 +76,7 @@ Blob { a: v(0.45, 1.32, 0.0), b: v(0.92, 2.0, 0.0),
 <section><div class="in">
   <div class="t">
     <h2>The mouth follows the voice</h2>
-    <p>The voices came first, then the pictures. A small tool measures twelve times a second how loud an animal is speaking. The louder it speaks, the wider the mouth opens. Here is one second of the dog saying <span lang="de">“ich bin alt”</span>, “I am old”: twelve pictures with their measured values.</p>
+    <p>The voices came first, then the pictures. In the German film, a small tool measures twelve times a second how loud an animal is speaking. The louder it speaks, the wider the mouth opens. Here is one second of the dog saying <span lang="de">“ich bin alt”</span>, “I am old”: twelve pictures with their measured values.</p>
   </div>
   <ol class="strip" id="strip"></ol>
   <div class="words" lang="de" aria-hidden="true"><span style="grid-column:1/3">“ich</span><span style="grid-column:3/6">bin</span><span style="grid-column:6/13">alt.”</span></div>
@@ -92,20 +92,42 @@ Blob { a: v(0.45, 1.32, 0.0), b: v(0.92, 2.0, 0.0),
   </div>
 </div></section>
 
+<section><div class="in">
+  <div class="t">
+    <h2>One film, two languages</h2>
+    <p>The scenes don’t know which language they play in. Each language is a table of its texts, its times and its mouths. Before a picture is made, the program asks that table two things: where are we in the story, and what are the faces doing?</p>
+  </div>
+<pre>let t = r.tongue.score(now)
+r.exposure(mut stage.scene3d, t, r.tongue.says(now))</pre>
+  <div class="two pair">
+    <img src="/img/title_de.webp" width="1200" height="675" alt="The opening picture with the German title" loading="lazy">
+    <img src="/img/title_en.webp" width="1200" height="675" alt="The same picture with the English title" loading="lazy">
+  </div>
+  <div class="t" style="margin-top:2rem">
+    <p>All scenes are timed to the German film. If an English line takes longer, the story runs slower while it is spoken. In the first scene the storyteller needs 9.2 seconds in German and 9.9 in English:</p>
+  </div>
+<pre>Mark { film: 8.015, score: 8.059 }
+Mark { film: 17.963, score: 17.241 }</pre>
+  <div class="t" style="margin-top:2rem">
+    <p>The mouths have their own column too. In German they go by how loud the voice is. In English they follow the letters: shut on M, wide open on A. The English animals also blink.</p>
+    <p>A third language would be one more table and its recordings. The scenes would stay as they are.</p>
+  </div>
+</div></section>
+
 <section class="noon"><div class="in t">
   <h2>Render it yourself</h2>
   <p>The code is open. You need a Mac with an Apple chip and <code>ffmpeg</code>. The script fetches the film engine <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>, builds the film and checks it:</p>
 <pre>git clone https://github.com/moyn-dev/stadtmusikanten
 cd stadtmusikanten
-./build.sh render</pre>
-  <p style="margin-top:1.4em">On an M3 Pro the whole film takes a little over an hour. The recordings are not included, but the script and all the prompts for them are. Without recordings the film stays silent.</p>
+./build.sh render en</pre>
+  <p style="margin-top:1.4em">On an M3 Pro the whole film takes a little over an hour. If you change something later, only the five-second pieces that look different are rendered again. The recordings are not included, but the script and all the prompts for them are. Without recordings the film stays silent.</p>
   <p><a href="https://github.com/moyn-dev/stadtmusikanten"><b>moyn-dev/stadtmusikanten on GitHub</b></a></p>
 </div></section>
 
 <section class="end"><div class="in t">
   <h2>And Bremen?</h2>
   <p>They never get there, not even in the Grimms’ own tale. On the way they find a house they like better.</p>
-  <p><a href="https://youtu.be/3fvroO8rPAI"><b>Watch the film</b></a></p>
+  <p><a href="https://youtu.be/4Ln4u1D7wr8"><b>Watch the film</b></a>, or <a href="https://youtu.be/3fvroO8rPAI" hreflang="de">the German original</a></p>
 </div>
 <img src="/img/statue.webp" width="1920" height="1080" alt="The statue: donkey, dog, cat and rooster on top of one another before the rising sun" loading="lazy" style="margin-left:calc(-1*var(--gut));width:calc(100% + 2*var(--gut));max-width:none">
 </section>

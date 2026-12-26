@@ -120,12 +120,13 @@ pub struct Toy {
     jaw: bloodshot.MeshId
     leg: bloodshot.MeshId
     tail: bloodshot.MeshId
+    lids: bloodshot.MeshId
     at: Limbs
     bird: bool = false
     size: f32 = 1.0
 }
 
-/// Angles are radians. `stride` swings the legs, `nod` lifts the nose, `sing` opens the jaw.
+/// Angles are radians. `stride` swings the legs, `nod` lifts the nose, `sing` opens the jaw, `shut` closes the eyes.
 @derive(Copy)
 pub struct Pose {
     at: bloodshot.V3
@@ -138,6 +139,7 @@ pub struct Pose {
     sing: f32 = 0.0
     wag: f32 = 0.0
     fold: f32 = 0.0
+    shut: bool = false
 }
 
 pub fn hinge(at: bloodshot.V3, angle: f32) -> bloodshot.Transform3D {
@@ -157,6 +159,7 @@ pub fn Toy.pose(toy: Toy, mut s: bloodshot.Scene3D, q: Pose) {
     s.instance(toy.body, root, mat)
     let head = root.compose(bloodshot.Transform3D.at(toy.at.neck).yaw(q.turn)).compose(hinge(v(0.0, 0.0, 0.0), q.nod))
     s.instance(toy.head, head, mat)
+    if q.shut { s.instance(toy.lids, head, mat) }
     s.instance(toy.jaw, head.compose(hinge(toy.at.jaw, -q.sing)), mat)
     let swing = q.stride * std.f32.sin(q.phase)
     let near = v(1.0, 1.0, 1.0)
@@ -182,6 +185,24 @@ pub fn Toy.pose(toy: Toy, mut s: bloodshot.Scene3D, q: Pose) {
 }
 
 pub const BLACK: bloodshot.V3 = bloodshot.V3 { x: 0.012, y: 0.011, z: 0.012 }
+
+fn across(side: f32, p: bloodshot.V3) -> bloodshot.V3 { v(p.x, p.y, p.z * side) }
+
+/// Closed eyes: a skin of coat over the eyeball, with a dark crease where the lids meet.
+fn lids(mut g: bloodshot.Geometry3D, coat: bloodshot.V3, ball: Blob, pupil: Blob, cell: f32) -> bloodshot.MeshId fails { bloodshot.Error } {
+    let blobs: Vec<Blob> = []
+    let out = pupil.a.add(pupil.b).mul(0.5)
+    let r = pupil.ra
+    for side in [1.0f32, -1.0f32] {
+        blobs.push(Blob { a: across(side, ball.a), b: across(side, ball.b), ra: ball.ra * 1.08, rb: ball.rb * 1.08, ink: coat })
+        blobs.push(Blob { a: across(side, pupil.a), b: across(side, pupil.b), ra: r * 1.12, rb: r * 1.12, ink: coat, k: r * 0.5 })
+        // The crease wraps the front of the eye, a little below its middle.
+        let low = -0.35 * r
+        blobs.push(Blob { a: across(side, out.add(v(-1.3 * r, low, 1.1 * r))), b: across(side, out.add(v(0.5 * r, low, 1.0 * r))), ra: 0.26 * r, rb: 0.26 * r, ink: BLACK, only_paint: true })
+        blobs.push(Blob { a: across(side, out.add(v(0.5 * r, low, 1.0 * r))), b: across(side, out.add(v(1.1 * r, low, -0.5 * r))), ra: 0.26 * r, rb: 0.26 * r, ink: BLACK, only_paint: true })
+    }
+    carve(mut g, move blobs, cell)?
+}
 
 pub fn donkey(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     let coat = rgb(118u8, 128u8, 146u8)
@@ -226,6 +247,7 @@ pub fn donkey(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     Toy {
         body: carve(mut g, move body, 0.017)?, head: carve(mut g, move head, 0.011)?, jaw: carve(mut g, move jaw, 0.011)?
         leg: carve(mut g, move leg, 0.013)?, tail: carve(mut g, move tail, 0.012)?
+        lids: lids(mut g, coat, Blob { a: v(0.17, 0.08, 0.16), b: v(0.17, 0.08, 0.16), ra: 0.078, rb: 0.078, ink: pale }, Blob { a: v(0.198, 0.075, 0.205), b: v(0.198, 0.075, 0.205), ra: 0.046, rb: 0.046, ink: BLACK }, 0.007)?
         at: Limbs { front: v(0.42, 1.06, 0.2), back: v(-0.58, 1.06, 0.2), neck: v(0.93, 2.04, 0.0), jaw: v(0.2, -0.17, 0.0), tail: v(-0.93, 1.36, 0.0) }
     }
 }
@@ -267,6 +289,7 @@ pub fn dog(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     Toy {
         body: carve(mut g, move body, 0.012)?, head: carve(mut g, move head, 0.009)?, jaw: carve(mut g, move jaw, 0.009)?
         leg: carve(mut g, move leg, 0.009)?, tail: carve(mut g, move tail, 0.009)?
+        lids: lids(mut g, coat, Blob { a: v(0.17, 0.12, 0.105), b: v(0.17, 0.12, 0.105), ra: 0.06, rb: 0.06, ink: pale }, Blob { a: v(0.198, 0.122, 0.132), b: v(0.198, 0.122, 0.132), ra: 0.034, rb: 0.034, ink: BLACK }, 0.0055)?
         at: Limbs { front: v(0.28, 0.485, 0.14), back: v(-0.34, 0.485, 0.13), neck: v(0.5, 1.07, 0.0), jaw: v(0.13, -0.11, 0.0), tail: v(-0.5, 0.7, 0.0) }
     }
 }
@@ -312,6 +335,7 @@ pub fn cat(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     Toy {
         body: carve(mut g, move body, 0.009)?, head: carve(mut g, move head, 0.0075)?, jaw: carve(mut g, move jaw, 0.007)?
         leg: carve(mut g, move leg, 0.007)?, tail: carve(mut g, move tail, 0.0075)?
+        lids: lids(mut g, coat, Blob { a: v(0.155, 0.1, 0.095), b: v(0.155, 0.1, 0.095), ra: 0.05, rb: 0.05, ink: rgb(190u8, 206u8, 92u8) }, Blob { a: v(0.18, 0.085, 0.114), b: v(0.18, 0.12, 0.114), ra: 0.024, rb: 0.024, ink: BLACK }, 0.0045)?
         at: Limbs { front: v(0.2, 0.37, 0.095), back: v(-0.26, 0.37, 0.095), neck: v(0.33, 0.72, 0.0), jaw: v(0.1, -0.055, 0.0), tail: v(-0.38, 0.48, 0.0) }
     }
 }
@@ -358,6 +382,7 @@ pub fn rooster(mut g: bloodshot.Geometry3D) -> Toy fails { bloodshot.Error } {
     Toy {
         body: carve(mut g, move body, 0.0085)?, head: carve(mut g, move head, 0.006)?, jaw: carve(mut g, move jaw, 0.005)?
         leg: carve(mut g, move leg, 0.0055)?, tail: carve(mut g, move wing, 0.006)?
+        lids: lids(mut g, white, Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }, Blob { a: v(0.045, 0.025, 0.093), b: v(0.045, 0.025, 0.093), ra: 0.024, rb: 0.024, ink: BLACK }, 0.003)?
         at: Limbs { front: v(0.0, 0.265, 0.075), back: v(0.0, 0.265, 0.075), neck: v(0.2, 0.84, 0.0), jaw: v(0.075, -0.035, 0.0), tail: v(0.02, 0.5, 0.155) }
         bird: true, size: 1.15
     }
