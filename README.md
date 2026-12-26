@@ -29,7 +29,7 @@ cd bloodshot
 BLOODSHOT_SPP=8 ./target/stadtmusikanten --set lang=en --size 960x540 --scale 1 --stills stills --at f1560,f2172
 ```
 
-The bloody picture on the page is the same program with `--set blood=on --stills stills --at f1555`, without `--size`. The films never use that setting.
+The bloody picture on the page is the same program with `--set blood=on --stills stills --at f1555`, without `--size`. `--set blood=eyes` only reddens the eyes, for the link previews. The films never use that setting.
 
 Do not pass `--size` to the final render. The captions are laid out for the film's own size.
 

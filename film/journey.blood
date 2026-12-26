@@ -117,9 +117,9 @@ pub fn parade_shot(mut s: bloodshot.Scene3D, c: Company, now: f32, say: Say) {
     grove(mut s, c, -9.0, 2.9, 11, false)
     signpost(mut s, c, v(6.0, 0.0, -1.75), -0.05)
     let q = stride_at(t, v(x - 0.5, 0.0, 0.0), 1.0)
-    c.donkey.pose(mut s, Pose { shut: gory || say.donkey.shut, ..q })
+    c.donkey.pose(mut s, Pose { shut: c.sore || say.donkey.shut, ..q })
     let ride = q.at.add(v(-0.35, 1.61, 0.0))
-    c.rooster.pose(mut s, Pose { shut: gory || say.rooster.shut, at: ride, wag: 0.12, nod: 0.15 * std.f32.sin(t * 6.3) })
-    c.dog.pose(mut s, Pose { shut: gory || say.dog.shut, wag: 0.6 * std.f32.sin(t * 17.0), ..stride_at(t, v(x + 2.2, 0.0, 0.2), 1.5) })
-    c.cat.pose(mut s, Pose { shut: gory || say.cat.shut, wag: 0.3 * std.f32.sin(t * 3.0), ..stride_at(t, v(x + 3.75, 0.0, 0.1), 2.0) })
+    c.rooster.pose(mut s, Pose { shut: c.sore || say.rooster.shut, at: ride, wag: 0.12, nod: 0.15 * std.f32.sin(t * 6.3) })
+    c.dog.pose(mut s, Pose { shut: c.sore || say.dog.shut, wag: 0.6 * std.f32.sin(t * 17.0), ..stride_at(t, v(x + 2.2, 0.0, 0.2), 1.5) })
+    c.cat.pose(mut s, Pose { shut: c.sore || say.cat.shut, wag: 0.3 * std.f32.sin(t * 3.0), ..stride_at(t, v(x + 3.75, 0.0, 0.1), 2.0) })
 }

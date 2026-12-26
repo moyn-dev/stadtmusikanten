@@ -77,7 +77,7 @@ priv const FONTS: str = "/System/Library/Fonts/Supplemental/Baskerville.ttc"
 
 priv fn at_ms(tongue: Tongue, score: f32) -> u64 { bloodshot.ms((tongue.film(score) * 1000.0).to_u64()) }
 
-priv fn film(move tongue: Tongue, gory: bool) -> bloodshot.Scene<Film> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+priv fn film(move tongue: Tongue, blood: str) -> bloodshot.Scene<Film> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
     if !bloodshot.register_font_face(FONTS, "Baskerville-SemiBold", SERIF) || !bloodshot.register_font_face(FONTS, "Baskerville-SemiBoldItalic", SERIF_IT) {
         fail bloodshot.err(bloodshot.ErrorKind.Io, "Baskerville is missing")
     }
@@ -105,7 +105,7 @@ priv fn film(move tongue: Tongue, gory: bool) -> bloodshot.Scene<Film> needs { s
     let wav = tongue.wav.clone()
     let rig = Film {
         tongue: move tongue,
-        company: hire(mut g, gory)?, credits: move page, title_w: bloodshot.exact_advance(tongue.words.title, 52.0, SERIF)
+        company: hire(mut g, blood != "off", blood == "on")?, credits: move page, title_w: bloodshot.exact_advance(tongue.words.title, 52.0, SERIF)
         sub_w: bloodshot.exact_advance(tongue.words.sub, 21.0, SERIF_IT), end_w: bloodshot.exact_advance(tongue.words.end, 66.0, SERIF)
     }
     bloodshot.Scene<Film> {
@@ -120,10 +120,10 @@ priv fn run() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.St
     let params = try { bloodshot.FilmParams.parse(std.os.args())? } catch { u => return cli.report(u) }
     params.apply_cli_overrides()?
     let lang = params.choice(bloodshot.ChoiceParam { name: "lang", initial: "de", choices: ["de", "en"], help: "Language of the film" })?
-    let blood = params.choice(bloodshot.ChoiceParam { name: "blood", initial: "off", choices: ["off", "on"], help: "The march at dusk, gone bloody" })?
+    let blood = params.choice(bloodshot.ChoiceParam { name: "blood", initial: "off", choices: ["off", "eyes", "on"], help: "The march at dusk with bloodshot eyes, or gone bloody altogether" })?
     let tongue = if lang == "en" { english() } else { deutsch() }
     match params.finish()? {
-        .Some(opts) => bloodshot.run_scene_cli(film(move tongue, blood == "on")?, opts)
+        .Some(opts) => bloodshot.run_scene_cli(film(move tongue, blood)?, opts)
         .None => 0u8
     }
 }
