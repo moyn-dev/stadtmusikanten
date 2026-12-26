@@ -4,8 +4,8 @@ A short film after the Brothers Grimm, four and a half minutes long, in German. 
 
 ![The four walk past a signpost to Bremen at sunset](site/public/img/card.jpg)
 
-- **Watch it:** https://youtu.be/oBMg1AkpMSI
-- **How it works, in pictures (German):** https://stadtmusikanten.moyn.dev
+- **Watch it:** https://youtu.be/3fvroO8rPAI
+- **How it works, in pictures:** https://stadtmusikanten.moyn.dev/en/ ([German](https://stadtmusikanten.moyn.dev))
 
 The film runs on [Bloodshot](https://github.com/anomalyco/bloodshot), a film engine in the Blood language. A film there is a function from a time to a picture.
 

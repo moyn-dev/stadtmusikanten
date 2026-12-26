@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Bremen Town Musicians: a film made of code</title>
+<meta name="description" content="A short film after the Brothers Grimm, four and a half minutes long. No camera, no puppets: a program computes every picture. The code is open.">
+<link rel="canonical" href="https://stadtmusikanten.moyn.dev/en/">
+<link rel="alternate" hreflang="de" href="https://stadtmusikanten.moyn.dev/">
+<link rel="alternate" hreflang="en" href="https://stadtmusikanten.moyn.dev/en/">
+<link rel="alternate" hreflang="x-default" href="https://stadtmusikanten.moyn.dev/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Bremen Town Musicians">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:title" content="The Bremen Town Musicians: a film made of code">
+<meta property="og:description" content="A short film after the Brothers Grimm. A program computes every picture. The code is open.">
+<meta property="og:image" content="https://stadtmusikanten.moyn.dev/img/card.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A wooden donkey, rooster, dog and cat walk past a signpost to Bremen at sunset">
+<meta property="og:url" content="https://stadtmusikanten.moyn.dev/en/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#b98468">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23df5a3c'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/libre-baskerville-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="hero">
+  <a class="lang" href="/" lang="de" hreflang="de">Deutsch</a>
+  <img src="/img/parade.webp" width="1920" height="1080" alt="A donkey with a rooster on its back, a dog and a cat walk past a signpost to Bremen at sunset" fetchpriority="high">
+  <div>
+    <h1>The Bremen Town Musicians</h1>
+    <p>a film made of code, after the Brothers Grimm</p>
+  </div>
+  <a class="play" href="https://youtu.be/3fvroO8rPAI">Watch (4:25, in German)</a>
+</header>
+<main>
+<section><div class="in t">
+  <h2>No camera, no puppets, no studio</h2>
+  <p>The film looks as if someone had pushed wooden figures across a table and pressed the shutter again and again. But there is no table. The figures, trees, light and camera are text in a program, and from that text the program computes 3180 pictures.</p>
+  <p>Here is how it works.</p>
+</div></section>
+
+<section class="noon"><div class="in two">
+  <div>
+    <h2>The donkey is a list of lumps</h2>
+    <p>Each lump has two ends, two radii and a colour. The program melts them into one body and paints it. Two of them already make the belly and the neck:</p>
+<pre>Blob { a: v(-0.55, 1.22, 0.0), b: v(0.42, 1.24, 0.0),
+       ra: 0.40, rb: 0.36, ink: coat }
+Blob { a: v(0.45, 1.32, 0.0), b: v(0.92, 2.0, 0.0),
+       ra: 0.27, rb: 0.17, ink: coat, k: 0.25 }</pre>
+  </div>
+  <img src="/img/donkey.webp" width="1920" height="1080" alt="The donkey close up, with its mouth open" loading="lazy">
+</div></section>
+
+<section class="night"><div class="in">
+  <div class="t">
+    <h2>A time goes in, a picture comes out</h2>
+    <p>No picture knows anything about the one before it. The program gets nothing but a time, and sets everything up from that: who stands where, who is in mid-leap, where the camera looks. This is how the four build their tower.</p>
+  </div>
+  <div class="scrub">
+    <div class="frame" id="frame" role="img" aria-label="Scene at the robbers' house: dog, cat and rooster climb onto the donkey one after the other"></div>
+    <div class="bar">
+      <p class="say" id="say"></p>
+      <label for="t"><span>Drag the time</span><output id="out" for="t"></output></label>
+      <input type="range" id="t" min="0" max="53" value="7" step="1">
+    </div>
+  </div>
+<pre>let dog_at = hop(v(-2.9, 0.0, 0.35), v(x - 0.12, 1.6 + sag, 0.0), u1, 0.75)</pre>
+  <p class="hint t" style="margin-top:.8em">The dog's leap: from here, to there, how far along, how high.</p>
+</div></section>
+
+<section><div class="in">
+  <div class="t">
+    <h2>The mouth follows the voice</h2>
+    <p>The voices came first, then the pictures. A small tool measures twelve times a second how loud an animal is speaking. The louder it speaks, the wider the mouth opens. Here is one second of the dog saying <span lang="de">“ich bin alt”</span>, “I am old”: twelve pictures with their measured values.</p>
+  </div>
+  <ol class="strip" id="strip"></ol>
+  <div class="words" lang="de" aria-hidden="true"><span style="grid-column:1/3">“ich</span><span style="grid-column:3/6">bin</span><span style="grid-column:6/13">alt.”</span></div>
+  <div class="t" style="margin-top:2rem"><p>The film has no more than twelve pictures a second. That is why it looks like stop motion.</p></div>
+</div></section>
+
+<section class="night"><div class="in two">
+  <img src="/img/rest.webp" width="1920" height="1080" alt="The four animals rest by the fireplace in the robbers' house" loading="lazy">
+  <div>
+    <h2>The voices are artificial</h2>
+    <p>ElevenLabs made all the voices, the music and the sound effects, from a script with stage directions such as “tired, yawning”. No human spoke a single line.</p>
+    <p>The speakers set the pace. Each scene lasts as long as its lines need.</p>
+  </div>
+</div></section>
+
+<section class="noon"><div class="in t">
+  <h2>Render it yourself</h2>
+  <p>The code is open. You need a Mac with an Apple chip and <code>ffmpeg</code>. The script fetches the film engine <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>, builds the film and checks it:</p>
+<pre>git clone https://github.com/moyn-dev/stadtmusikanten
+cd stadtmusikanten
+./build.sh render</pre>
+  <p style="margin-top:1.4em">On an M3 Pro the whole film takes a little over an hour. The recordings are not included, but the script and all the prompts for them are. Without recordings the film stays silent.</p>
+  <p><a href="https://github.com/moyn-dev/stadtmusikanten"><b>moyn-dev/stadtmusikanten on GitHub</b></a></p>
+</div></section>
+
+<section class="end"><div class="in t">
+  <h2>And Bremen?</h2>
+  <p>They never get there, not even in the Grimms’ own tale. On the way they find a house they like better.</p>
+  <p><a href="https://youtu.be/3fvroO8rPAI"><b>Watch the film</b></a></p>
+</div>
+<img src="/img/statue.webp" width="1920" height="1080" alt="The statue: donkey, dog, cat and rooster on top of one another before the rising sun" loading="lazy" style="margin-left:calc(-1*var(--gut));width:calc(100% + 2*var(--gut));max-width:none">
+</section>
+</main>
+<footer>
+  <span>A film by Sebastian Korfmann, with Claude</span>
+  <nav aria-label="Legal"><a href="https://moyn.dev">moyn.dev</a><a href="https://moyn.dev/impressum.html" hreflang="de">Legal notice (German)</a><a href="https://moyn.dev/datenschutz.html" hreflang="de">Privacy (German)</a></nav>
+</footer>
+<script>const lines = [[168.8, "The dog leapt onto the donkey."], [172.2, "The cat climbed onto the dog."], [175.2, "And last of all the rooster flew up onto the cat's head."], [179.2, "“Everyone ready? And one … and two … and …”"]];</script>
+<script src="/page.js"></script>
+</body>
+</html>
