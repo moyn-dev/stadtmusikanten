@@ -5,6 +5,7 @@ An experiment with the film engine [Bloodshot](https://github.com/anomalyco/bloo
 ![The four walk past a signpost to Bremen at sunset](site/public/img/card.jpg)
 
 - **Watch it:** [in English](https://youtu.be/4Ln4u1D7wr8), [in German](https://youtu.be/3fvroO8rPAI)
+- **The Halloween special:** [in English](https://youtu.be/MGgZQ9VHnrg), [in German](https://youtu.be/yndGqvlD45Q)
 - **How it works, in pictures:** https://stadtmusikanten.moyn.dev/en/ ([German](https://stadtmusikanten.moyn.dev))
 
 Bloodshot is a film engine in the Blood language. A film there is a function from a time to a picture.
