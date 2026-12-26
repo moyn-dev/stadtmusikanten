@@ -140,6 +140,12 @@ pub struct Pose {
     wag: f32 = 0.0
     fold: f32 = 0.0
     shut: bool = false
+    /// Below 1 the toy is flattened. The special needs it.
+    squash: f32 = 1.0
+    /// Carries the head somewhere else than on the neck.
+    away: Option<bloodshot.Transform3D> = Option.None
+    /// Points the wing on one side up, for a bird with something to hold: 1 for +Z, -1 for -Z.
+    lift: f32 = 0.0
 }
 
 pub fn hinge(at: bloodshot.V3, angle: f32) -> bloodshot.Transform3D {
@@ -152,12 +158,22 @@ pub fn lacquer() -> bloodshot.Material3D {
     }
 }
 
+/// Where a posed toy stands, and where its head sits.
+pub fn Toy.root(toy: Toy, q: Pose) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.at(q.at).yaw(q.yaw).compose(hinge(v(0.0, 0.0, 0.0), q.tilt)).scaled(toy.size, toy.size * q.squash, toy.size)
+}
+
+pub fn Toy.skull(toy: Toy, q: Pose) -> bloodshot.Transform3D {
+    let root = toy.root(q)
+    if q.away is .Some(spot) { return root.compose(spot) }
+    root.compose(bloodshot.Transform3D.at(toy.at.neck).yaw(q.turn)).compose(hinge(v(0.0, 0.0, 0.0), q.nod))
+}
+
 pub fn Toy.pose(toy: Toy, mut s: bloodshot.Scene3D, q: Pose) {
     let mat = lacquer()
-    let root = bloodshot.Transform3D.at(q.at).yaw(q.yaw)
-    root = root.compose(hinge(v(0.0, 0.0, 0.0), q.tilt)).scaled(toy.size, toy.size, toy.size)
+    let root = toy.root(q)
     s.instance(toy.body, root, mat)
-    let head = root.compose(bloodshot.Transform3D.at(toy.at.neck).yaw(q.turn)).compose(hinge(v(0.0, 0.0, 0.0), q.nod))
+    let head = toy.skull(q)
     s.instance(toy.head, head, mat)
     if q.shut { s.instance(toy.lids, head, mat) }
     s.instance(toy.jaw, head.compose(hinge(toy.at.jaw, -q.sing)), mat)
@@ -170,8 +186,10 @@ pub fn Toy.pose(toy: Toy, mut s: bloodshot.Scene3D, q: Pose) {
         s.instance(toy.leg, root.compose(hinge(v(h.x, h.y, -h.z), -swing)), mat)
         let w = toy.at.tail
         let axis = v(1.0, 0.0, 0.0)
-        s.instance(toy.tail, root.compose(bloodshot.Transform3D.at(w).rotated_about(axis, -q.wag)), mat)
-        s.instance(toy.tail, root.compose(bloodshot.Transform3D.at(v(w.x, w.y, -w.z)).rotated_about(axis, q.wag)), mat)
+        let up = std.f32.abs(q.lift)
+        let raised = bloodshot.Transform3D.at(v(w.x - 0.02 * up, w.y + 0.10 * up, w.z * (if q.lift < 0.0 { -1.0 } else { 1.0 }))).rotated_about(AXIS_Z, -1.45 * up).scaled(1.0 + 0.25 * up, 1.0, 1.0)
+        s.instance(toy.tail, if q.lift > 0.0 { root.compose(raised) } else { root.compose(bloodshot.Transform3D.at(w).rotated_about(axis, -q.wag)) }, mat)
+        s.instance(toy.tail, if q.lift < 0.0 { root.compose(raised) } else { root.compose(bloodshot.Transform3D.at(v(w.x, w.y, -w.z)).rotated_about(axis, q.wag)) }, mat)
     } else {
         for side in [near, far] {
             let sgn = side.z

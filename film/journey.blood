@@ -100,12 +100,12 @@ pub fn rooster_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
     })
 }
 
-pub fn parade_shot(mut s: bloodshot.Scene3D, c: Company, now: f32, say: Say) {
-    let t = now - 82.2
+/// The road at dusk, red in the bloody version.
+pub fn parade_set(mut s: bloodshot.Scene3D, c: Company, t: f32, cam: bloodshot.Camera3D) {
     let gory = c.gore is .Some(_)
     let h = if gory { red_dusk() } else { dusk() }
     let x = (t - 44.0) * 1.3
-    open(mut s, c, lens(v(x + 0.6, 1.25, 10.6), v(x + 0.5, 1.75, 0.0), 27.0, 10.6), h, 1.0)
+    open(mut s, c, cam, h, 1.0)
     landscape(mut s, c, h, 5.0)
     let sun = v(7.0, mix(3.7, 2.7, span(t, 44.0, 53.2)), -12.2)
     if c.gore is .Some(run) {
@@ -116,6 +116,12 @@ pub fn parade_shot(mut s: bloodshot.Scene3D, c: Company, now: f32, say: Say) {
     }
     grove(mut s, c, -9.0, 2.9, 11, false)
     signpost(mut s, c, v(6.0, 0.0, -1.75), -0.05)
+}
+
+pub fn parade_shot(mut s: bloodshot.Scene3D, c: Company, now: f32, say: Say) {
+    let t = now - 82.2
+    let x = (t - 44.0) * 1.3
+    parade_set(mut s, c, t, lens(v(x + 0.6, 1.25, 10.6), v(x + 0.5, 1.75, 0.0), 27.0, 10.6))
     let q = stride_at(t, v(x - 0.5, 0.0, 0.0), 1.0)
     c.donkey.pose(mut s, Pose { shut: c.sore || say.donkey.shut, ..q })
     let ride = q.at.add(v(-0.35, 1.61, 0.0))

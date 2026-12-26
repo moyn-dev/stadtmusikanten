@@ -1,0 +1,25 @@
+/// The special in both languages: the film's own words, with its own recordings.
+namespace bloodshot.stadtmusikanten
+
+pub fn special_tongue(lang: str) -> Tongue {
+    let q = if lang == "en" { english() } else { deutsch() }
+    special_words(mut q.words, lang)
+    let clock: Vec<Mark> = []
+    if lang == "en" {
+        for m in SPECIAL_EN_CLOCK { clock.push(m) }
+        q.wav = "sound/special_en.wav"
+        q.donkey = by_letter(SPECIAL_EN_DONKEY, SPECIAL_EN_DONKEY_WORDS, 1u64)
+        q.dog = by_letter(SPECIAL_EN_DOG, SPECIAL_EN_DOG_WORDS, 2u64)
+        q.cat = by_letter(SPECIAL_EN_CAT, SPECIAL_EN_CAT_WORDS, 3u64)
+        q.rooster = by_letter(SPECIAL_EN_ROOSTER, SPECIAL_EN_ROOSTER_WORDS, 4u64)
+    } else {
+        for m in SPECIAL_DE_CLOCK { clock.push(m) }
+        q.wav = "sound/special_de.wav"
+        q.donkey = by_ear(SPECIAL_DE_DONKEY)
+        q.dog = by_ear(SPECIAL_DE_DOG)
+        q.cat = by_ear(SPECIAL_DE_CAT)
+        q.rooster = by_ear(SPECIAL_DE_ROOSTER)
+    }
+    q.clock = move clock
+    q
+}

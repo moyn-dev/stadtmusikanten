@@ -73,20 +73,83 @@ impl bloodshot.Painter for Film {
     }
 }
 
+/// The Halloween special: its own scenes under the same roof.
+priv struct Special { tongue: Tongue, company: Company, cards: Vec<Credit> }
+
+impl bloodshot.Painter for Special {
+    fn draw(r: Special, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            special_shot(mut stage.scene3d, r.company, t, r.tongue.says(t))
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: 1.05, bloom_threshold: 1.3, bloom_intensity: 0.07, bloom_radius_px: 26.0, vignette: 0.3
+            })
+            let dark = 1.0 - span(t, 0.1, 0.9) + span(t, S_BLACK - 0.6, S_BLACK)
+            if dark > 0.0 {
+                let _ = bloodshot.draw_panel_spec(mut v, "dark", ui.Rect.new(0.0, 0.0, 960.0, 540.0), bloodshot.PanelSpec { fill: ui.Color.srgb(0u8, 0u8, 0u8, ui.clamp01(dark)) })
+            }
+            for i in 0..r.cards.len() {
+                let q = r.cards[i]
+                // The title stands until the cut.
+                if q.from < S_CUT[0] && t >= S_CUT[0] { continue }
+                set_line(mut stage, mut v, "card$i", q.text, ui.Rect.new(q.x(), q.y, q.w, q.size * 1.3), bloodshot.TypeStyle.new(q.size, if q.slanted() { SERIF_IT } else { SERIF }, cream(1.0)), fade(t, q.from, q.to))
+            }
+        }
+    }
+}
+
+priv fn special(lang: str) -> bloodshot.Scene<Special> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    faces()?
+    let tongue = special_tongue(lang)
+    let g = bloodshot.Geometry3D {}
+    let seq = bloodshot.Seq.new()
+    let cuts: Vec<u64> = []
+    let _ = seq.beat("0")
+    for i in 0..S_CUT.len {
+        let at = at_ms(tongue, S_CUT[i])
+        seq.seek(at)
+        let _ = seq.beat("${i + 1}")
+        cuts.push(at)
+    }
+    for q in S_INNER { cuts.push(at_ms(tongue, q)) }
+    cuts.sort()
+    let whole = bloodshot.ms((tongue.run_s() * 1000.0).to_u64())
+    seq.seek(whole)
+    let title = tongue.words.title.clone()
+    let wav = tongue.wav.clone()
+    let cards = measured(special_cards(tongue.words))
+    bloodshot.Scene<Special> {
+        title, duration_ns: whole, rig: Special { tongue: move tongue, company: hire(mut g, true, true)?, cards: move cards }, geometry: move g, cuts: move cuts
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(12u32), ..bloodshot.CanvasSpec.hd1080p60() }
+        fonts: [bloodshot.FontSpec { slot: SERIF, spec: "Baskerville-SemiBold" }, bloodshot.FontSpec { slot: SERIF_IT, spec: "Baskerville-SemiBoldItalic" }]
+        tl: seq.compile_timeline()?, audio: [bloodshot.AudioClip.single(wav)]
+    }
+}
+
 priv const FONTS: str = "/System/Library/Fonts/Supplemental/Baskerville.ttc"
 
 priv fn at_ms(tongue: Tongue, score: f32) -> u64 { bloodshot.ms((tongue.film(score) * 1000.0).to_u64()) }
 
-priv fn film(move tongue: Tongue, blood: str) -> bloodshot.Scene<Film> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+priv fn faces() needs { bloodshot.TextHost } fails { bloodshot.Error } {
     if !bloodshot.register_font_face(FONTS, "Baskerville-SemiBold", SERIF) || !bloodshot.register_font_face(FONTS, "Baskerville-SemiBoldItalic", SERIF_IT) {
         fail bloodshot.err(bloodshot.ErrorKind.Io, "Baskerville is missing")
     }
-    let g = bloodshot.Geometry3D {}
+}
+
+/// The lines with their widths, which centring needs.
+priv fn measured(move lines: Vec<Credit>) -> Vec<Credit> needs { bloodshot.TextHost } {
     let page: Vec<Credit> = []
-    for q in credits(tongue.words) {
+    for q in lines {
         let w = bloodshot.exact_advance(q.text, q.size, if q.slanted() { SERIF_IT } else { SERIF })
         page.push(Credit { from: q.from, to: q.to, y: q.y, size: q.size, text: q.text, side: q.side, w })
     }
+    page
+}
+
+priv fn film(move tongue: Tongue, blood: str) -> bloodshot.Scene<Film> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    faces()?
+    let g = bloodshot.Geometry3D {}
+    let page = measured(credits(tongue.words))
     let seq = bloodshot.Seq.new()
     let cuts: Vec<u64> = []
     let _ = seq.beat(tongue.words.scenes[0])
@@ -121,6 +184,13 @@ priv fn run() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.St
     params.apply_cli_overrides()?
     let lang = params.choice(bloodshot.ChoiceParam { name: "lang", initial: "de", choices: ["de", "en"], help: "Language of the film" })?
     let blood = params.choice(bloodshot.ChoiceParam { name: "blood", initial: "off", choices: ["off", "eyes", "on"], help: "The march at dusk with bloodshot eyes, or gone bloody altogether" })?
+    let which = params.choice(bloodshot.ChoiceParam { name: "film", initial: "tale", choices: ["tale", "special"], help: "The tale, or its Halloween special" })?
+    if which == "special" {
+        return match params.finish()? {
+            .Some(opts) => bloodshot.run_scene_cli(special(lang)?, opts)
+            .None => 0u8
+        }
+    }
     let tongue = if lang == "en" { english() } else { deutsch() }
     match params.finish()? {
         .Some(opts) => bloodshot.run_scene_cli(film(move tongue, blood)?, opts)

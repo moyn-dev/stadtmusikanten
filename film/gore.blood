@@ -1,4 +1,4 @@
-/// The march at dusk, gone bloody: a joke for the page, on `--set blood=on`. The film never uses it.
+/// Blood: the march at dusk gone bloody, for the page (`--set blood=on`), and for the Halloween special.
 namespace bloodshot.stadtmusikanten
 
 /// One run of blood, a unit long, with a drop at its end.
@@ -12,12 +12,12 @@ pub fn drip(mut g: bloodshot.Geometry3D) -> bloodshot.MeshId fails { bloodshot.E
     carve(mut g, move run, 0.012)?
 }
 
-fn wet() -> bloodshot.Material3D {
+pub fn wet() -> bloodshot.Material3D {
     bloodshot.Material3D { albedo: v(0.36, 0.004, 0.008), roughness: 0.14, clearcoat: 1.0, coat_roughness: 0.05 }
 }
 
 /// Lying blood, too dull to mirror the sky.
-fn pool() -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(0.33, 0.004, 0.008), roughness: 0.55 } }
+pub fn pool() -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(0.33, 0.004, 0.008), roughness: 0.55 } }
 
 pub fn red_dusk() -> Hour { Hour { sun: v(5.6, 1.35, 0.75), aim: v(-1.1, -0.55, -0.6), fill: v(0.30, 0.10, 0.12), sky: v(0.80, 0.075, 0.06) } }
 

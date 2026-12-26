@@ -68,7 +68,7 @@ func record(lang string) {
 			in = append(in, map[string]string{"voice_id": s.Voices[l[0]], "text": l[1]})
 		}
 		out := eleven("text-to-dialogue", "convert_with_timestamps", "--inputs", string(must(json.Marshal(in))),
-			"--model-id", "eleven_v4", "--language-code", lang, "--output-format", "pcm_48000", "--format", "json")
+			"--model-id", "eleven_v4", "--language-code", filepath.Base(lang), "--output-format", "pcm_48000", "--format", "json")
 		var r struct {
 			Audio string `json:"audio_base64"`
 		}

@@ -1,0 +1,88 @@
+{
+  "voices": {
+    "N": "0lp4RIz96WD1RUtvEu3Q",
+    "E": "BH9MXBxDsBzwMiouIxpj",
+    "H": "PPzYpIqttlTYA83688JI",
+    "K": "aAsWcN5jdLdiYG7Hq0YL",
+    "R": "o7bn7T3k6h58H9hn9j3y",
+    "M": "4Vl3K2x290GidNvuaLm7"
+  },
+  "scenes": {
+    "warning": [
+      [
+        "N",
+        "[warm, kindly] This version is not suitable for children. [pause] Or for robbers."
+      ]
+    ],
+    "mill": [
+      [
+        "M",
+        "[shouting angrily] Off with you! [pause] [small, frightened voice] I buried you on Tuesday."
+      ],
+      [
+        "E",
+        "[mild, thoughtful] Ah. I wondered why it was so dark."
+      ]
+    ],
+    "company": [
+      [
+        "E",
+        "[kindly] Well now? You're not panting any more."
+      ],
+      [
+        "H",
+        "[pleased] No! It just stopped."
+      ],
+      [
+        "E",
+        "[kindly] And you, old whiskers? Still wet?"
+      ],
+      [
+        "K",
+        "[grumpy, offended] Don't ask."
+      ],
+      [
+        "E",
+        "[warmly] Weren't you going in the soup on Sunday?"
+      ],
+      [
+        "R",
+        "[cheerful] It's Monday."
+      ]
+    ],
+    "march": [
+      [
+        "E",
+        "[calm, warm] Something better than death you can find anywhere."
+      ],
+      [
+        "K",
+        "[dry, deadpan] So far, no."
+      ]
+    ],
+    "window": [
+      [
+        "M",
+        "[terrified whisper] A ghost!"
+      ],
+      [
+        "E",
+        "[politely correcting, quiet] Four."
+      ]
+    ],
+    "morning": [
+      [
+        "N",
+        "[soft, warm, slow] The robbers never left the house again."
+      ],
+      [
+        "H",
+        "[sleepy, murmuring] Hey? What about the roast?"
+      ],
+      [
+        "E",
+        "[very full, yawning, content] Tomorrow."
+      ]
+    ]
+  }
+}

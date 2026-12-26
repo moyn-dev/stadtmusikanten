@@ -33,6 +33,17 @@ The bloody picture on the page is the same program with `--set blood=on --stills
 
 Do not pass `--size` to the final render. The captions are laid out for the film's own size.
 
+## The Halloween special
+
+"Something Worse Than Death" is a second, 87-second film in the same program. Every owner in the tale wanted his animal dead; here every owner managed it, and the animals set off all the same. The script is in [`special/SCRIPT.md`](special/SCRIPT.md), the scenes are in `film/special.blood`. The toys, the places and the voices are the film's own.
+
+```bash
+./build.sh render special/en   # something-worse-than-death.mp4
+./build.sh render special/de   # etwas-schlimmeres-als-der-tod.mp4
+```
+
+For single pictures add `--set film=special`. Its sound is made like the film's: `go run . record special/en`, then `go run . special/en`. It needs the film's music and effects, so record those first. Both languages play the scenes at the same seconds.
+
 ## Two languages
 
 The scenes never ask which language they play in. A language is one file with its texts, such as `film/english.blood`, and one table made from its recordings, `film/voices_en.blood`.
@@ -65,7 +76,8 @@ Mix German before English: the English clock is set against the German lines. Ne
 | `film/sets.blood` | ground, sky, trees, mill, house, signpost |
 | `film/shots.blood` | cuts, light, walking and leaping |
 | `film/journey.blood`, `dog_scene.blood`, `night.blood`, `credits.blood` | the scenes |
-| `film/gore.blood` | the bloody version of the march, for the page |
+| `film/special.blood`, `tongue_special.blood` | the Halloween special |
+| `film/gore.blood` | blood: for the picture on the page and for the special |
 | `film/tongue.blood` | what a language brings: words, clock, mouths |
 | `film/deutsch.blood`, `english.blood` | the texts on screen |
 | `film/voices_de.blood`, `voices_en.blood` | clock and mouths, measured from the recordings |

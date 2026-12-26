@@ -5,16 +5,17 @@ pub const CREDITS_END: f32 = 255.3
 
 /// Where a line of credits stands: centred, or in one of two columns round the middle.
 @derive(Copy)
-pub enum Side { Middle, Role, Name }
+pub enum Side { Middle, Quiet, Role, Name }
 
 /// One line of credits: seconds in and out, height on the page, type size.
 pub struct Credit { from: f32, to: f32, y: f32, size: f32, text: str, side: Side = Side.Middle, w: f32 = 0.0 }
 
-pub fn Credit.slanted(q: Credit) -> bool { match q.side { Side.Role => true, _ => false } }
+pub fn Credit.slanted(q: Credit) -> bool { match q.side { Side.Role => true, Side.Quiet => true, _ => false } }
 
 pub fn Credit.x(q: Credit) -> f32 {
     match q.side {
         Side.Middle => 480.0 - 0.5 * q.w
+        Side.Quiet => 480.0 - 0.5 * q.w
         Side.Role => 468.0 - q.w
         Side.Name => 492.0
     }

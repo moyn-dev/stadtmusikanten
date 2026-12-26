@@ -4,6 +4,7 @@
 //
 //	go run . de          the original
 //	go run . en          the English version
+//	go run . special/en  the Halloween special, in either language
 //	go run . record en   record what is missing first
 //
 // All times below are the score: the clock of the German film, for which the
@@ -19,6 +20,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -27,8 +29,7 @@ import (
 
 const (
 	rate  = 48000
-	run   = 265.0 // seconds of score, the length of the German film
-	poses = 12    // a second
+	poses = 12 // a second
 	// A scene may play this much faster under a short line. Past that, it waits.
 	quickest = 1.25
 )
@@ -41,6 +42,9 @@ type line struct {
 	dB    float64
 	pan   float64
 }
+
+// run is the length of the German film, in seconds of score.
+var run = 265.0
 
 var lines = []line{
 	{1.6, "title", 0, 0, 0},
@@ -295,6 +299,25 @@ func (t take) words(seg int) []word {
 	return out
 }
 
+// settle moves each border between two speakers to the quietest spot close by.
+// The borders in a take can fall into the last sound of a word.
+func settle(t *take, path string) {
+	x := decode(path, "")
+	for i := 1; i < len(t.Segments); i++ {
+		best, at := math.Inf(1), t.Segments[i].Start
+		for b := at - 0.15; b < at+0.4; b += 0.01 {
+			e := 0.0
+			for k := int((b - 0.03) * rate); k < int((b+0.03)*rate) && 2*k < len(x); k++ {
+				e += float64(x[2*k]) * float64(x[2*k])
+			}
+			if e < best {
+				best = e
+				t.Segments[i-1].End, t.Segments[i].Start = b, b
+			}
+		}
+	}
+}
+
 var tag = regexp.MustCompile(`\[[^\]]*\] ?`)
 
 func stamp(t float64) string {
@@ -316,7 +339,12 @@ func main() {
 		record(lang)
 		return
 	}
-	home := lang == "de"
+	special := strings.HasPrefix(lang, "special/")
+	if special {
+		run, lines, music, effects = specialRun, specialLines, specialMusic, specialEffects
+	}
+	// These films play the score as it stands.
+	home := lang == "de" || special
 	var s script
 	if err := json.Unmarshal(must(os.ReadFile(lang+"/script.json")), &s); err != nil {
 		log.Fatal(err)
@@ -342,6 +370,9 @@ func main() {
 		var tk take
 		if err := json.Unmarshal(must(os.ReadFile(lang+"/takes/"+l.scene+".json")), &tk); err != nil {
 			log.Fatal(err)
+		}
+		if special {
+			settle(&tk, lang+"/takes/"+l.scene+".wav")
 		}
 		g := tk.Segments[l.seg]
 		clip := lang + "/tracks/" + q.name + ".wav"
@@ -376,7 +407,16 @@ func main() {
 	// The original writes down when its lines sound. Every other language bends the clock to fit.
 	score := map[string][2]float64{}
 	when := clock{{0, 0}}
-	if home {
+	if special {
+		end := 0.0
+		for i := range said {
+			q := &said[i]
+			if q.at < 0 {
+				q.at = end - q.at - q.from
+			}
+			end = q.at + q.to
+		}
+	} else if home {
 		for _, q := range said {
 			if q.x != nil {
 				score[q.name] = [2]float64{math.Round((q.at+q.from)*1000) / 1000, math.Round((q.at+q.to)*1000) / 1000}
@@ -386,7 +426,7 @@ func main() {
 			score[fmt.Sprintf("dog-%d", i)] = [2]float64{[]float64{31.2, 38.5, 42.1, 50.4, 56.0}[i], end}
 		}
 		save("score.json", append(must(json.MarshalIndent(score, "", "  ")), '\n'))
-	} else {
+	} else if !home {
 		if err := json.Unmarshal(must(os.ReadFile("score.json")), &score); err != nil {
 			log.Fatal(err)
 		}
@@ -482,7 +522,7 @@ func main() {
 		}
 	}
 	// The dog scene was mixed first and keeps its own balance.
-	if home {
+	if home && !special {
 		dog := decode("dog/tracks/premix.wav", "")
 		for i, first := 0, 2*int(29.5*rate); i < len(dog) && first+i < size; i++ {
 			mix[first+i] += dog[i]
@@ -504,7 +544,7 @@ func main() {
 	fmt.Printf("gain %+.2f dB, film %.2f s, %.1f LUFS\n", gain, length, loudness(film))
 
 	var b strings.Builder
-	up := strings.ToUpper(lang)
+	up := strings.ToUpper(strings.ReplaceAll(lang, "/", "_"))
 	fmt.Fprintf(&b, "/// What the recordings in this language tell the picture. Written by sound; do not edit.\nnamespace bloodshot.stadtmusikanten\n\n")
 	fmt.Fprintf(&b, "/// Seconds of film against seconds of score.\npub const %s_CLOCK: [Mark; %d] = [\n", up, len(when))
 	for _, m := range when {
@@ -523,7 +563,7 @@ func main() {
 		b.WriteString("]\n")
 	}
 	// The engine knows lip shapes for English only.
-	if lang == "en" {
+	if filepath.Base(lang) == "en" {
 		for _, w := range [][2]string{{"E", "DONKEY"}, {"H", "DOG"}, {"K", "CAT"}, {"R", "ROOSTER"}} {
 			fmt.Fprintf(&b, "\npub const %s_%s_WORDS: [bloodshot.viseme.TimedWord; %d] = [\n", up, w[1], len(words[w[0]]))
 			for _, q := range words[w[0]] {
@@ -532,7 +572,7 @@ func main() {
 			b.WriteString("]\n")
 		}
 	}
-	save("../film/voices_"+lang+".blood", []byte(b.String()))
+	save("../film/voices_"+strings.ReplaceAll(lang, "/", "_")+".blood", []byte(b.String()))
 
 	b.Reset()
 	for i, q := range subs {
@@ -541,5 +581,5 @@ func main() {
 		}
 		fmt.Fprintf(&b, "%d\n%s --> %s\n%s\n\n", i+1, stamp(q.from), stamp(q.to), q.text)
 	}
-	save("../"+map[string]string{"de": "bremer-stadtmusikanten", "en": "bremen-town-musicians"}[lang]+".srt", []byte(b.String()))
+	save("../"+map[string]string{"de": "bremer-stadtmusikanten", "en": "bremen-town-musicians", "special/de": "etwas-schlimmeres-als-der-tod", "special/en": "something-worse-than-death"}[lang]+".srt", []byte(b.String()))
 }

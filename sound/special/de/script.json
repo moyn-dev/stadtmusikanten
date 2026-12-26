@@ -1,0 +1,88 @@
+{
+  "voices": {
+    "N": "VHYWoxffK1pFlM1dtRb0",
+    "E": "6H3bSMYtaOIq4PGDaXum",
+    "H": "U2swAVvmpE98PJAkPUMP",
+    "K": "lJsTszeSyrYhIQNECkbn",
+    "R": "ePq0nhpHQHo8zKNrjiFX",
+    "M": "BDqe1qZiwPi7xspRxTgh"
+  },
+  "scenes": {
+    "warning": [
+      [
+        "N",
+        "[warm, kindly] Diese Fassung ist für Kinder nicht geeignet. [pause] Und für Räuber auch nicht."
+      ]
+    ],
+    "mill": [
+      [
+        "M",
+        "[shouting angrily] Fort mit dir! [pause] [small, frightened voice] Dich hab ich am Dienstag begraben."
+      ],
+      [
+        "E",
+        "[mild, thoughtful] Ach so. Drum war es so dunkel."
+      ]
+    ],
+    "company": [
+      [
+        "E",
+        "[kindly] Na? Du japst ja gar nicht mehr."
+      ],
+      [
+        "H",
+        "[pleased] Nein! Hat einfach aufgehört."
+      ],
+      [
+        "E",
+        "[kindly] Und du, alter Bartputzer? Immer noch nass?"
+      ],
+      [
+        "K",
+        "[grumpy, offended] Frag nicht."
+      ],
+      [
+        "E",
+        "[warmly] Solltest du nicht am Sonntag in die Suppe?"
+      ],
+      [
+        "R",
+        "[cheerful] Heute ist Montag."
+      ]
+    ],
+    "march": [
+      [
+        "E",
+        "[calm, warm] Etwas Besseres als den Tod findest du überall."
+      ],
+      [
+        "K",
+        "[dry, deadpan] Bis jetzt nicht."
+      ]
+    ],
+    "window": [
+      [
+        "M",
+        "[terrified whisper] Ein Gespenst!"
+      ],
+      [
+        "E",
+        "[politely correcting, quiet] Vier."
+      ]
+    ],
+    "morning": [
+      [
+        "N",
+        "[soft, warm, slow] Die Räuber haben das Haus nie wieder verlassen."
+      ],
+      [
+        "H",
+        "[sleepy, murmuring] Du? Und der Braten?"
+      ],
+      [
+        "E",
+        "[very full, yawning, content] Morgen."
+      ]
+    ]
+  }
+}

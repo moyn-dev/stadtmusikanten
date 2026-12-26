@@ -4,6 +4,7 @@
 // film's own layout, so every fourth pose is drawn at that size too.
 //
 //	go run . de          render what changed, then join the film
+//	go run . special/de  the same for the Halloween special
 //	go run . -dry en     only say what changed
 //	go run . -all en     render everything again
 //	go run . -keep en    call the pieces up to date as they are
@@ -36,7 +37,7 @@ const (
 	piece = 60 // poses
 )
 
-var names = map[string]string{"de": "bremer-stadtmusikanten", "en": "bremen-town-musicians"}
+var names = map[string]string{"de": "bremer-stadtmusikanten", "en": "bremen-town-musicians", "special/de": "etwas-schlimmeres-als-der-tod", "special/en": "something-worse-than-death"}
 
 func must[T any](x T, err error) T {
 	if err != nil {
@@ -52,7 +53,11 @@ func run(cmd *exec.Cmd) {
 }
 
 func film(lang, spp string, args ...string) *exec.Cmd {
-	cmd := exec.Command("./target/stadtmusikanten", append([]string{"--set", "lang=" + lang}, args...)...)
+	set := []string{"--set", "lang=" + filepath.Base(lang)}
+	if strings.HasPrefix(lang, "special/") {
+		set = append(set, "--set", "film=special")
+	}
+	cmd := exec.Command("./target/stadtmusikanten", append(set, args...)...)
 	cmd.Dir = "../bloodshot"
 	cmd.Env = append(os.Environ(), "BLOODSHOT_SPP="+spp)
 	return cmd
@@ -60,7 +65,7 @@ func film(lang, spp string, args ...string) *exec.Cmd {
 
 // length reads the number of poses from the last mark of the clock.
 func length(lang string) int {
-	marks := regexp.MustCompile(`Mark \{ film: ([\d.]+)`).FindAllStringSubmatch(string(must(os.ReadFile("../film/voices_"+lang+".blood"))), -1)
+	marks := regexp.MustCompile(`Mark \{ film: ([\d.]+)`).FindAllStringSubmatch(string(must(os.ReadFile("../film/voices_"+strings.ReplaceAll(lang, "/", "_")+".blood"))), -1)
 	return int(math.Round(must(strconv.ParseFloat(marks[len(marks)-1][1], 64)) * poses))
 }
 
@@ -104,7 +109,7 @@ func main() {
 	flag.Parse()
 	lang := flag.Arg(0)
 	if names[lang] == "" {
-		log.Fatal("say de or en")
+		log.Fatal("say de, en, special/de or special/en")
 	}
 	dir := must(filepath.Abs("pieces/" + lang))
 	if err := os.MkdirAll(dir, 0o755); err != nil {

@@ -180,6 +180,24 @@
       "seconds": 3,
       "exact": 0.6,
       "prompt": "Distant rooster crow at sunrise in a quiet village"
+    },
+    {
+      "file": "raw/handle.mp3",
+      "seconds": 4,
+      "prompt": "An old iron door handle rattling in panic on a locked heavy wooden door, close, dry room, stops abruptly",
+      "exact": 0.6
+    },
+    {
+      "file": "raw/boots.mp3",
+      "seconds": 4,
+      "prompt": "Three men in heavy boots running in panic across a wooden floor indoors, stumbling, no voices",
+      "exact": 0.6
+    },
+    {
+      "file": "raw/woodhooves.mp3",
+      "seconds": 6,
+      "prompt": "A donkey walking slowly and calmly on creaking wooden floorboards inside a quiet house, single hoof steps",
+      "exact": 0.6
     }
   ]
 }

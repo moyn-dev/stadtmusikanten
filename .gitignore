@@ -1,6 +1,8 @@
 /bloodshot/
 /bremer-stadtmusikanten.mp4
 /bremen-town-musicians.mp4
+/etwas-schlimmeres-als-der-tod.mp4
+/something-worse-than-death.mp4
 /render/pieces/
 # Recordings are made, not shipped: see README, "Ton".
 *.wav
@@ -10,6 +12,8 @@
 /sound/de/tracks/
 /sound/en/takes/
 /sound/en/tracks/
+/sound/special/*/takes/
+/sound/special/*/tracks/
 /sound/dog/takes/
 /sound/dog/raw/
 /sound/dog/tracks/

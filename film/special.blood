@@ -1,0 +1,356 @@
+/// Something Worse Than Death: the Halloween special, on `--set film=special`. The same toys and
+/// places, after every owner has had his way. Seven scenes, 87.5 seconds, one clock for both languages.
+namespace bloodshot.stadtmusikanten
+
+pub const S_CUT: [f32; 9] = [9.0, 21.0, 28.2, 35.2, 43.0, 51.0, 57.95, 65.2, 78.0]
+pub const S_INNER: [f32; 9] = [13.0, 15.7, 19.4, 24.6, 31.8, 37.95, 47.5, 54.3, 56.3]
+/// The last picture. After it only a sound.
+pub const S_BLACK: f32 = 85.3
+
+pub fn special_words(mut w: Words, lang: str) {
+    let en = lang == "en"
+    w.title = if en { "Something Worse Than Death" } else { "Etwas Schlimmeres als der Tod" }
+    w.sub = if en { "a Halloween special of The Bremen Town Musicians" } else { "ein Halloween-Special der Bremer Stadtmusikanten" }
+    w.robbers = if en { "All robbers were harmed." } else { "Alle Räuber kamen zu Schaden." }
+    w.roast = if en { "The roast is fine." } else { "Dem Braten geht es gut." }
+}
+
+pub fn special_cards(w: Words) -> Vec<Credit> {
+    [
+        Credit { from: 0.9, to: 9.7, y: 88.0, size: 50.0, text: w.title.clone() }
+        Credit { from: 1.7, to: 9.7, y: 154.0, size: 21.0, text: w.sub.clone(), side: Side.Quiet }
+        Credit { from: 78.4, to: 81.0, y: 84.0, size: 21.0, text: w.film.clone() }
+        Credit { from: 78.4, to: 81.0, y: 114.0, size: 40.0, text: w.film_by.clone() }
+        Credit { from: 78.4, to: 81.0, y: 172.0, size: 21.0, text: w.film_with.clone() }
+        Credit { from: 81.1, to: 83.1, y: 118.0, size: 34.0, text: w.robbers.clone() }
+        Credit { from: 83.2, to: 85.2, y: 118.0, size: 34.0, text: w.roast.clone() }
+    ]
+}
+
+pub fn special_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
+    if t < S_CUT[0] { warning_shot(mut s, c, t) }
+    else if t < S_CUT[1] { grave_shot(mut s, c, t, say) }
+    else if t < S_CUT[2] { flat_shot(mut s, c, t, say) }
+    else if t < S_CUT[3] { wet_shot(mut s, c, t, say) }
+    else if t < S_CUT[4] { headless_shot(mut s, c, t, say) }
+    else if t < S_CUT[5] { red_march_shot(mut s, c, t, say) }
+    else if t < S_CUT[6] { window_shot(mut s, c, t, say) }
+    else if t < S_CUT[7] { dark_shot(mut s, c, t) }
+    else if t < S_CUT[8] { tidy_shot(mut s, c, t, say) }
+    else { farewell_shot(mut s, c, t) }
+}
+
+fn red_day() -> Hour { Hour { sun: v(5.6, 2.1, 1.2), aim: v(0.6, -1.0, -0.8), fill: v(0.32, 0.13, 0.14), sky: v(0.82, 0.09, 0.06) } }
+fn soil() -> bloodshot.Material3D { paint(rgb(74u8, 46u8, 30u8)) }
+fn water() -> bloodshot.Material3D { bloodshot.Material3D { albedo: v(0.10, 0.30, 0.42), roughness: 0.08, clearcoat: 1.0, coat_roughness: 0.03 } }
+fn lump(mut s: bloodshot.Scene3D, c: Company, on: bloodshot.Transform3D, at: bloodshot.V3, size: bloodshot.V3, mat: bloodshot.Material3D) {
+    s.instance(c.props.ball, on.compose(bloodshot.Transform3D.at(at)).scaled(size.x, size.y, size.z), mat)
+}
+
+/// Where the rooster carries his head: under the wing on side `z`, or held up high.
+fn tucked(z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(0.10, 0.42, 0.30 * z)).yaw(-0.95 * z) }
+fn aloft(z: f32, turn: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(-0.05, 0.99, 0.19 * z)).yaw(turn) }
+fn between(a: bloodshot.Transform3D, za: f32, z: f32, u: f32) -> bloodshot.Transform3D {
+    let b = aloft(z, 0.0)
+    bloodshot.Transform3D.at(a.origin.lerp(b.origin, u)).yaw(za * (1.0 - u))
+}
+
+fn headless(mut s: bloodshot.Scene3D, c: Company, q: Pose, head: bloodshot.Transform3D) {
+    c.rooster.pose(mut s, Pose { away: Option.Some(head), shut: true, ..q })
+    let root = c.rooster.root(q)
+    lump(mut s, c, root, v(0.195, 0.815, 0.0), v(0.088, 0.036, 0.088), wet())
+    lump(mut s, c, root.compose(head), v(-0.01, -0.085, 0.0), v(0.078, 0.03, 0.078), wet())
+    if c.gore is .Some(run) {
+        for i in 0..5 {
+            let k = i.to_f32()
+            let a = -1.9 + 0.95 * k
+            let at = v(0.195 + 0.085 * std.f32.cos(a), 0.80, 0.085 * std.f32.sin(a))
+            s.instance(run, root.compose(bloodshot.Transform3D.at(at)).scaled(0.26, 0.10 + 0.14 * bloodshot.fract01(k * 0.618), 0.26), wet())
+        }
+    }
+}
+
+/// A dog under whom nothing is left to give way.
+fn flat_dog(mut s: bloodshot.Scene3D, c: Company, q: Pose) { c.dog.pose(mut s, Pose { shut: true, squash: 0.42, ..q }) }
+
+/// Earth on the donkey's back, and a tuft of grass that came along.
+fn dug_up(mut s: bloodshot.Scene3D, c: Company, q: Pose) {
+    c.donkey.pose(mut s, Pose { shut: true, ..q })
+    let root = c.donkey.root(q)
+    for b in [v(-0.62, 1.58, 0.05), v(-0.38, 1.64, -0.08), v(-0.12, 1.62, 0.06), v(0.12, 1.60, -0.04), v(-0.25, 1.60, 0.16)] {
+        let r = 0.13 + 0.07 * bloodshot.fract01(b.x * 7.7)
+        lump(mut s, c, root, b, v(r * 1.35, r * 0.72, r * 1.1), soil())
+    }
+    for i in 0..5 {
+        let k = i.to_f32()
+        let blade = root.compose(bloodshot.Transform3D.at(v(-0.36 + 0.03 * k, 1.80, -0.04))).compose(hinge(v(0.0, 0.0, 0.0), -0.5 + 0.25 * k))
+        s.instance(c.props.ball, blade.scaled(0.016, 0.16, 0.016), paint(rgb(96u8, 132u8, 52u8)))
+    }
+    lump(mut s, c, c.donkey.skull(q), v(0.02, 0.27, 0.03), v(0.13, 0.07, 0.12), soil())
+}
+
+/// 1. The calm title. On "robbers" the sun goes out and blood runs down over the picture.
+fn warning_shot(mut s: bloodshot.Scene3D, c: Company, t: f32) {
+    let turn = glide(t, 5.6, 6.6)
+    let a = morning()
+    let b = red_dusk()
+    let h = Hour { sun: a.sun.lerp(b.sun, turn), aim: a.aim, fill: a.fill.lerp(b.fill, turn), sky: a.sky.lerp(b.sky, turn) }
+    let z = 14.0 - 0.9 * span(t, 0.0, 9.0)
+    open(mut s, c, lens(v(0.4, 2.2, z), v(0.4, 3.0, 0.0), 29.0, 14.0), h, 1.0)
+    landscape(mut s, c, h, 0.0)
+    hang(mut s, c, v(6.4, 4.7, -9.6), 1.15, rgb(248u8, 178u8, 58u8).lerp(v(0.05, 0.001, 0.002), turn), false)
+    windmill(mut s, c, v(-5.0, 0.0, -4.2), -t * 0.5 * (1.0 - turn))
+    grove(mut s, c, 0.5, 2.1, 5, false)
+    signpost(mut s, c, v(3.9, 0.0, -1.7), 0.03)
+    if c.gore is .Some(run) {
+        for i in 0..34 {
+            let k = i.to_f32()
+            let late = 0.9 * bloodshot.fract01(k * 0.618 + 0.2)
+            let fall = t - 5.8 - late
+            if fall <= 0.01 { continue }
+            let fat = 0.9 + 0.9 * bloodshot.fract01(k * 0.377)
+            let long = std.num.min<f32>(fall * (0.55 + 0.75 * bloodshot.fract01(k * 0.83 + 0.1)) + 0.12 * fall * fall, 3.4)
+            let at = v(0.4 - 2.6 + 0.158 * k, 4.0, z - 5.0 - 0.06 * bloodshot.fract01(k * 0.29))
+            s.instance(run, bloodshot.Transform3D.at(at).scaled(fat, long, fat), wet())
+            let drop = 0.085 * fat
+            s.instance(c.props.ball, bloodshot.Transform3D.at(at.add(v(0.0, -0.98 * long, 0.0))).scaled(drop, drop * 1.35, drop), wet())
+        }
+    }
+}
+
+/// 2. He comes home from the grave behind the mill, whose sails turn backwards.
+fn grave_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
+    let h = red_day()
+    let cam = if t < 13.0 { lens(v(-0.5, 1.9, 9.2), v(-0.4, 1.6, 0.0), 27.0, 9.2) } else if t < 15.7 { lens(v(-1.4, 1.7, 6.6), v(-1.2, 1.4, 0.0), 27.0, 6.6) } else if t < 19.4 { lens(v(-1.5, 1.85, 4.8), v(-0.05, 1.85, 0.0), 28.0, 5.0) } else { lens(v(-0.1, 1.9, 9.2), v(0.0, 1.6, 0.0), 27.0, 9.2) }
+    open(mut s, c, cam, h, 1.0)
+    landscape(mut s, c, h, 1.0)
+    windmill(mut s, c, v(-3.3, 0.0, -3.4), t * 0.6)
+    grove(mut s, c, 3.2, 2.4, 4, false)
+    let here = bloodshot.Transform3D {}
+    s.instance(c.props.disc, bloodshot.Transform3D.at(v(1.75, 0.03, -1.55)).scaled(0.95, 0.4, 0.36), paint(v(0.012, 0.008, 0.007)))
+    for q in [v(2.75, 0.0, -1.95), v(1.0, 0.0, -2.15), v(1.8, 0.0, -2.3), v(2.3, 0.0, -2.25)] {
+        lump(mut s, c, here, q, v(0.52, 0.27 + 0.1 * bloodshot.fract01(q.x * 3.3), 0.36), soil())
+    }
+    let stick = bloodshot.Transform3D.at(v(2.95, 0.0, -1.5)).compose(hinge(v(0.0, 0.0, 0.0), -0.16))
+    s.instance(c.props.post, stick.scaled(0.6, 0.45, 0.6), paint(rgb(150u8, 106u8, 70u8)))
+    s.instance(c.props.post, stick.compose(hinge(v(0.27, 0.72, 0.0), 1.5707963)).scaled(0.6, 0.25, 0.6), paint(rgb(150u8, 106u8, 70u8)))
+    let scold: f32 = if t > 11.3 && t < 12.6 { std.f32.abs(std.f32.sin((t - 11.3) * 4.8)) } else { 0.0 }
+    // It dawns on him: a step back, arms up, a tremble.
+    let shock = glide(t, 12.9, 13.3)
+    let shake = shock * 0.02 * std.f32.sin(t * 50.0)
+    c.miller.pose(mut s, Stand { at: v(-2.35 - 0.25 * shock + shake, 0.06 * scold, 0.1), tilt: 0.14 * shock - 0.10 * scold, arms: 0.3 + 1.3 * scold + 2.2 * shock })
+    let about = glide(t, 19.0, 19.7)
+    let q = if t < 18.0 { walk(t, 8.6, 11.1, v(4.3, 0.0, 0.0), 0.2, 1.0) } else { walk(t, 19.6, 22.4, v(0.2, 0.0, 0.0), 4.6, 1.0) }
+    dug_up(mut s, c, Pose { yaw: 3.14159 * (1.0 - about), nod: q.nod + 0.16 * bell(t, 15.8, 17.0), turn: 0.12 * bell(t, 12.0, 15.6), wag: 0.3 * std.f32.sin(t * 3.0), sing: 0.4 * say.donkey.open, ..q })
+}
+
+/// 3a. The dog, as before, only flatter.
+fn flat_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
+    let h = red_day()
+    open(mut s, c, if t < 24.6 { lens(v(0.4, 1.6, 7.0), v(0.25, 1.28, 0.0), 26.0, 7.0) } else { lens(v(-0.5, 0.95, 4.2), v(1.0, 0.42, 0.2), 26.0, 4.4) }, h, 1.0)
+    landscape(mut s, c, h, 2.0)
+    grove(mut s, c, -7.5, 2.3, 8, false)
+    dug_up(mut s, c, Pose { at: v(-1.35, 0.0, -0.1), sing: 0.4 * say.donkey.open, nod: -0.24 + 0.05 * say.donkey.open, wag: 0.3 * std.f32.sin(t * 2.6) })
+    let glad = span(t, 24.6, 24.9)
+    flat_dog(mut s, c, Pose { at: v(1.5, -0.13, 0.25), yaw: 3.14159, fold: 1.45, nod: -0.25 + 0.4 * glad, sing: 0.42 * say.dog.open, wag: 0.6 * glad * std.f32.sin(t * 19.0), turn: 0.3 * glad })
+    if c.gore is .Some(_) {
+        s.instance(c.props.disc, bloodshot.Transform3D.at(v(1.55, 0.004, 0.3)).scaled(1.0, 0.12, 0.42), pool())
+    }
+}
+
+/// 3b. The cat on her fence, still dripping.
+fn wet_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
+    let h = red_day()
+    open(mut s, c, if t < 31.8 { lens(v(0.5, 1.75, 7.6), v(0.35, 1.3, 0.0), 26.0, 7.6) } else { lens(v(0.8, 1.55, 3.7), v(2.0, 0.95, -0.7), 27.0, 4.5) }, h, 1.0)
+    landscape(mut s, c, h, 3.3)
+    grove(mut s, c, -7.0, 2.6, 7, true)
+    let rail = paint(rgb(178u8, 134u8, 90u8))
+    s.instance(c.props.fence, bloodshot.Transform3D.at(v(2.6, 0.0, -0.75)), rail)
+    s.instance(c.props.fence, bloodshot.Transform3D.at(v(6.3, 0.0, -0.75)), rail)
+    dug_up(mut s, c, Pose { at: v(-0.9, 0.0, 0.05), sing: 0.4 * say.donkey.open, nod: 0.04 * say.donkey.open, wag: 0.3 * std.f32.sin(t * 2.6) })
+    flat_dog(mut s, c, Pose { at: v(-2.7, 0.0, 0.3), nod: 0.2, wag: 0.5 * std.f32.sin(t * 17.0) })
+    let sulk = Pose { at: v(2.15, 0.79, -0.72), yaw: 3.14159, nod: -0.32 + 0.12 * say.cat.open, turn: 0.35 * span(t, 31.8, 32.1), sing: 0.5 * say.cat.open, wag: 0.12 * std.f32.sin(t * 1.6) }
+    c.cat.pose(mut s, Pose { shut: true, ..sulk })
+    // Weed from the pond on her head.
+    let brow = c.cat.skull(sulk)
+    for i in 0..4 {
+        let k = i.to_f32()
+        lump(mut s, c, brow, v(0.09 - 0.055 * k, 0.215 - 0.008 * k * k, -0.10 + 0.06 * k), v(0.05, 0.022, 0.05), paint(rgb(58u8, 104u8, 40u8)))
+        lump(mut s, c, brow, v(0.02 + 0.03 * k, 0.16 - 0.07 * k, -0.185), v(0.022, 0.045, 0.014), paint(rgb(58u8, 104u8, 40u8)))
+    }
+    for i in 0..9 {
+        let k = i.to_f32()
+        let x = 1.86 + 0.62 * bloodshot.fract01(k * 0.618)
+        let top = 1.06 + 0.1 * bloodshot.fract01(k * 0.37)
+        let u = bloodshot.fract01(t * 0.62 + k * 0.41)
+        // A drop swells, then falls.
+        let y = if u < 0.45 { top - 0.05 * u } else { top - 0.02 - 5.6 * (u - 0.45) * (u - 0.45) * 2.6 }
+        let r = 0.004 + 0.03 * ui.clamp01(u * 3.0)
+        if y > 0.02 { lump(mut s, c, bloodshot.Transform3D {}, v(x, y, -0.60 + 0.05 * std.f32.sin(k * 2.0)), v(r, r * 1.5, r), water()) }
+    }
+    let wide = 0.34 + 0.075 * (t - 28.2)
+    s.instance(c.props.disc, bloodshot.Transform3D.at(v(2.12, 0.006, -0.42)).scaled(wide, 0.16, wide * 0.52), water())
+    s.instance(c.props.disc, bloodshot.Transform3D.at(v(2.12 - 0.5 * wide, 0.005, -0.36)).scaled(wide * 0.6, 0.16, wide * 0.36), water())
+}
+
+/// 3c. The rooster on his gate. The head does the talking.
+fn headless_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
+    let h = Hour { aim: v(-0.5, -0.9, -0.8), ..red_day() }
+    open(mut s, c, if t < 37.95 { lens(v(0.7, 2.1, 7.8), v(0.35, 1.7, 0.0), 27.0, 7.8) } else { lens(v(0.8, 2.35, 3.7), v(1.65, 2.12, -0.75), 27.0, 4.5) }, h, 1.0)
+    landscape(mut s, c, h, 4.6)
+    farmhouse(mut s, c.props, bloodshot.Transform3D.at(v(3.9, 0.0, -4.4)).yaw(-0.3).scaled(1.45, 1.45, 1.45), false)
+    grove(mut s, c, -8.0, 2.7, 4, false)
+    s.instance(c.props.fence, bloodshot.Transform3D.at(v(3.9, 0.0, -0.8)), paint(rgb(178u8, 134u8, 90u8)))
+    s.instance(c.props.post, bloodshot.Transform3D.at(v(1.75, 0.0, -0.75)).scaled(1.5, 0.72, 1.5), paint(rgb(150u8, 106u8, 70u8)))
+    dug_up(mut s, c, Pose { at: v(-0.95, 0.0, 0.0), sing: 0.4 * say.donkey.open, nod: 0.1 + 0.04 * say.donkey.open, wag: 0.3 * std.f32.sin(t * 2.6) })
+    flat_dog(mut s, c, Pose { at: v(-2.8, 0.0, 0.35), nod: 0.3, wag: 0.5 * std.f32.sin(t * 17.0) })
+    let k = Pose { at: v(0.75, 0.0, 0.75), nod: 0.35, wag: 0.4 * std.f32.sin(t * 2.4) }
+    c.cat.pose(mut s, Pose { shut: true, ..k })
+    // Then he takes it up, for the view.
+    let up = glide(t, 40.6, 41.4)
+    let peck = 0.12 * say.rooster.open
+    let head = between(tucked(-1.0), 0.95, -1.0, up).compose(hinge(v(0.0, 0.0, 0.0), peck)).compose(bloodshot.Transform3D {}.yaw(0.5 * bell(t, 41.5, 42.9)))
+    headless(mut s, c, Pose { at: v(1.75, 1.58, -0.75), yaw: 3.14159, wag: 0.42 + 0.12 * say.rooster.open, lift: -up, sing: 0.5 * say.rooster.open, tilt: 0.03 * std.f32.sin(t * 2.0) }, head)
+}
+
+/// 4. The march in the red dusk. He holds his head up to see better.
+fn red_march_shot(mut s: bloodshot.Scene3D, c: Company, now: f32, say: Say) {
+    let t = now + 1.0
+    let x = (t - 44.0) * 1.3
+    let cam = if now < 47.5 { lens(v(x + 0.6, 1.25, 10.6), v(x + 0.5, 1.75, 0.0), 27.0, 10.6) } else { lens(v(x + 2.5, 1.45, 6.0), v(x + 2.2, 1.35, 0.0), 29.0, 6.0) }
+    parade_set(mut s, c, t, cam)
+    let q = Pose { sing: 0.4 * say.donkey.open, ..stride_at(t, v(x - 0.5, 0.0, 0.0), 1.0) }
+    dug_up(mut s, c, q)
+    headless(mut s, c, Pose { at: q.at.add(v(-0.35, 1.68, 0.0)), wag: 0.12, lift: 1.0 }, aloft(1.0, 0.9 * std.f32.sin(t * 1.4)))
+    flat_dog(mut s, c, Pose { wag: 0.6 * std.f32.sin(t * 17.0), ..stride_at(t, v(x + 1.8, 0.0, 0.35), 1.5) })
+    let k = stride_at(t, v(x + 3.75, 0.0, 0.1), 2.0)
+    c.cat.pose(mut s, Pose { shut: true, wag: 0.3 * std.f32.sin(t * 3.0), sing: 0.5 * say.cat.open, turn: -0.5 * span(now, 47.6, 47.9), ..k })
+}
+
+/// The middle and size of an eye, in the head's own measure.
+fn eyes(mut s: bloodshot.Scene3D, c: Company, toy: Toy, q: Pose, at: bloodshot.V3, r: f32, lid: f32, heat: f32) {
+    let head = toy.skull(q)
+    if lid < 0.06 { return }
+    let red = glow(v(1.45, 0.004, 0.002).mul(heat))
+    for z in [1.0f32, -1.0f32] { lump(mut s, c, head, v(at.x, at.y, at.z * z), v(r, r * lid, r), red) }
+}
+
+/// Four pairs of red eyes, seen with or without the animals, one above the other. The top pair is a little to one side.
+@derive(Copy)
+struct Stare { at: bloodshot.V3, yaw: f32 = 0.0, sway: f32 = 0.0, open: f32 = 0.0, big: f32 = 1.0, lid: f32 = 1.0, heat: f32 = 1.0, solid: bool = true }
+
+fn stare(mut s: bloodshot.Scene3D, c: Company, q: Stare, say: Say) {
+    let root = bloodshot.Transform3D.at(q.at).yaw(q.yaw)
+    let w = q.sway
+    let donkey = Pose { at: root.point(v(0.0, 0.0, 0.0)), yaw: q.yaw, sing: 0.4 * say.donkey.open + 0.6 * q.open, nod: 0.5 * w + 0.2 * q.open }
+    let dog = Pose { at: root.point(v(-0.12, 1.72, 0.0)), yaw: q.yaw, squash: 0.9, tilt: w, nod: 0.25 * q.open, sing: q.open }
+    let cat = Pose { at: root.point(v(-0.12, 2.52, 0.0)), yaw: q.yaw, tilt: 1.5 * w, nod: 0.25 * q.open, sing: q.open }
+    let bird = Pose { at: root.point(v(-0.1, 3.11, 0.0)), yaw: q.yaw, tilt: 2.0 * w, wag: 0.4 + 0.9 * q.open, sing: q.open, away: Option.Some(tucked(1.0)) }
+    if q.solid {
+        dug_up(mut s, c, donkey)
+        c.dog.pose(mut s, Pose { shut: true, ..dog })
+        c.cat.pose(mut s, Pose { shut: true, ..cat })
+        headless(mut s, c, bird, tucked(1.0))
+    }
+    eyes(mut s, c, c.donkey, donkey, v(0.185, 0.08, 0.17), 0.09 * q.big, q.lid, q.heat)
+    eyes(mut s, c, c.dog, dog, v(0.18, 0.12, 0.112), 0.07 * q.big, q.lid, q.heat)
+    eyes(mut s, c, c.cat, cat, v(0.165, 0.1, 0.1), 0.058 * q.big, q.lid, q.heat)
+    eyes(mut s, c, c.rooster, bird, v(0.047, 0.025, 0.094), 0.046 * q.big, q.lid, q.heat)
+}
+
+/// 5. The robbers at supper, and who looks in.
+fn window_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
+    let h = Hour { sun: v(0.18, 0.25, 0.5), fill: v(0.02, 0.03, 0.075), ..night() }
+    let cam = if t < 54.3 { lens(v(2.7, 2.6, 12.2), v(2.75, 2.35, 0.0), 29.0, 12.4) } else if t < 56.3 { lens(v(3.5, 2.15, 3.0), v(4.55, 1.55, -1.6), 28.0, 4.7) } else { lens(v(6.2, 2.95, 1.0), v(0.3, 2.78, 0.0), 29.0, 5.9) }
+    open(mut s, c, cam, h, 1.45)
+    yard(mut s, c, h)
+    house(mut s, c, t)
+    supper(mut s, c, t, true)
+    if t >= 56.3 {
+        s.instance(c.props.sky, bloodshot.Transform3D {}.yaw(1.5707963), glow(v(0.012, 0.025, 0.09)))
+        s.point_light(c.props.card, lamp(c.props, v(3.0, 2.3, 0.75), v(2.6, 1.6, 0.8)))
+    }
+    stare(mut s, c, Stare { at: v(-0.45, 0.0, 0.0), yaw: if t < 54.3 { -0.35 } else { 0.0 }, sway: 0.02 * std.f32.sin(t * 1.5), lid: glide(t, 52.0, 52.3) - 0.97 * bell(t, 53.2, 53.5), solid: t >= 54.3 }, say)
+    // The music stops, and so do they.
+    let fright = glide(t, 54.2, 54.5)
+    if fright <= 0.0 { robbers_dine(mut s, c, t) } else {
+        let shake = 0.02 * std.f32.sin(t * 50.0)
+        c.chief.pose(mut s, Stand { at: v(4.7 + shake, 0.42, -1.62), yaw: mix(4.712, 3.85, fright), tilt: 0.10 * fright, arms: 0.9 + 1.7 * fright })
+        c.thin.pose(mut s, Stand { at: v(3.0, 0.08, -0.7), yaw: mix(-0.25, -3.0, fright), arms: 0.7 + 1.2 * fright })
+        c.red.pose(mut s, Stand { at: v(6.35, 0.08, -0.6), yaw: 3.3, tilt: 0.08, arms: 0.7 + 1.6 * fright })
+    }
+}
+
+/// Lights out. Nothing to see but who is coming in, and no hurry.
+fn dark_shot(mut s: bloodshot.Scene3D, c: Company, t: f32) {
+    s.begin(lens(v(3.6, 2.5, 10.0), v(3.6, 2.55, 0.0), 32.0, 10.0), bloodshot.Trace3D {
+        spp: 32u32, bounces: 2u32, denoise_passes: 4u32, coverage_filter: 0.6, environment: v(0.0, 0.0, 0.0), exposure: 1.3, firefly_limit: 6.0
+    })
+    // The engine wants something in every picture: a black board behind the dark.
+    s.instance(c.props.board, bloodshot.Transform3D.at(v(0.0, 0.0, -30.0)), glow(v(0.0, 0.0, 0.0)))
+    if t >= 64.95 { return }
+    let over = span(t, 58.3, 58.9)
+    let along = span(t, 59.1, 62.7)
+    let step = (t - 59.1) * 1.55
+    let bob: f32 = if along > 0.0 && along < 1.0 { 0.05 * std.f32.abs(std.f32.sin(step * 3.14159)) } else { 0.0 }
+    let leap = hop(v(-0.45, 0.0, 0.0), v(1.9, 0.08, 0.3), over, 0.9)
+    let loud = ui.clamp01((t - 63.35) * 9.0)
+    let jolt = 0.05 * loud * std.f32.sin(t * 61.0)
+    let blink = 1.0 - 0.96 * bell(t, 62.85, 63.15)
+    stare(mut s, c, Stare {
+        at: v(leap.x + 4.4 * along + jolt, leap.y + bob + 0.12 * loud * std.f32.abs(std.f32.sin(t * 19.0)), leap.z), yaw: mix(-0.75, -1.2, along)
+        sway: 0.05 * std.f32.sin(step * 3.14159) * (1.0 - loud) + 0.09 * loud * std.f32.sin(t * 25.0), open: loud, big: 1.15 + 0.75 * loud, lid: blink, heat: 1.0 + 0.35 * loud, solid: false
+    }, Say { donkey: Face {}, dog: Face {}, cat: Face {}, rooster: Face {} })
+}
+
+/// 6. Morning. The house is spotless.
+fn tidy_shot(mut s: bloodshot.Scene3D, c: Company, t: f32, say: Say) {
+    let p = c.props
+    let h = Hour { sun: v(4.6, 3.6, 2.3), aim: v(0.55, -0.6, -1.0), ..morning() }
+    let u = span(t, 65.2, 71.0)
+    let near = span(t, 71.0, 78.0)
+    open(mut s, c, if t < 71.0 { lens(v(5.0, 2.7, 12.6 - 0.9 * u), v(5.1, 2.6, 0.0), 28.0, 12.6 - 0.9 * u) } else { lens(v(4.9, 2.0, 8.4 - 0.4 * near), v(4.9, 1.45, 0.0), 28.0, 8.4) }, h, 0.95)
+    landscape(mut s, c, h, 7.0)
+    grove(mut s, c, -8.6, 1.9, 5, true)
+    house(mut s, c, t)
+    let wood = paint(rgb(128u8, 82u8, 48u8))
+    s.instance(p.table, bloodshot.Transform3D {}, wood)
+    s.instance(p.candle, bloodshot.Transform3D.at(v(3.75, 0.99, -0.8)), paint(rgb(244u8, 232u8, 204u8)))
+    s.instance(p.roast, bloodshot.Transform3D.at(v(5.12, 0.89, -0.4)).yaw(0.5).scaled(1.25, 1.25, 1.25), lacquer())
+    let gold = bloodshot.Material3D { albedo: rgb(246u8, 190u8, 72u8), metallic: 1.0, roughness: 0.28 }
+    for i in 0..16 { s.instance(p.coin, bloodshot.Transform3D.at(v(if i < 8 { 5.62 } else { 5.77 }, 0.88 + 0.017 * (i % 8).to_f32(), -0.45)), gold) }
+    // Three hats, and nobody under them.
+    let n: u64 = 0
+    for who in [c.thin.hat, c.chief.hat, c.red.hat] {
+        let k = n.to_f32()
+        let peg = v(4.45 + 0.65 * k, 3.35, -2.56)
+        s.instance(who, bloodshot.Transform3D.at(peg).pitch(1.5707963 - 0.12).scaled(0.84, 0.84, 0.84), bloodshot.Material3D { albedo: [c.thin.cloth, c.chief.cloth, c.red.cloth][n], roughness: 0.7 })
+        n += 1
+    }
+    let breath = std.f32.sin((t - 65.0) * 1.7)
+    let full = bell(t, 73.9, 76.4)
+    dug_up(mut s, c, Pose { at: v(3.1, -0.68 + 0.012 * breath, 0.45), fold: 1.45, nod: -0.3 + 0.03 * breath + 0.35 * full, wag: 0.2, sing: 0.45 * say.donkey.open + 0.25 * bell(t, 73.8, 74.9) })
+    let ask = bell(t, 71.0, 73.6)
+    flat_dog(mut s, c, Pose { at: v(6.5, -0.05 + 0.006 * breath, 0.35), yaw: 3.14159, fold: 1.4, nod: -0.25 + 0.45 * ask, sing: 0.4 * say.dog.open, wag: 0.4 * ask * std.f32.sin(t * 16.0) })
+    c.cat.pose(mut s, Pose { shut: true, at: v(4.75, -0.22 + 0.008 * breath, 0.75), fold: 1.4, nod: -0.25 + 0.03 * breath, turn: -0.5, wag: 0.35 * std.f32.sin(t * 1.6) })
+    s.instance(p.disc, bloodshot.Transform3D.at(v(4.75, 0.064, 0.78)).scaled(0.44, 0.1, 0.24), water())
+    // Any bird sleeps with its head under its wing.
+    headless(mut s, c, Pose { at: v(5.9, BEAM_Y + 0.06, -0.6), wag: 0.3 + 0.03 * breath }, tucked(1.0))
+}
+
+/// 7. Off they go, the wrong way. The rooster's head looks back; the rooster does not.
+fn farewell_shot(mut s: bloodshot.Scene3D, c: Company, t: f32) {
+    let h = red_dusk()
+    open(mut s, c, lens(v(0.0, 2.1, 14.0), v(0.0, 3.0, 0.0), 29.0, 14.0), h, 1.0)
+    landscape(mut s, c, h, 9.0)
+    hang(mut s, c, v(-6.0, mix(3.2, 2.7, span(t, 78.0, 85.3)), -12.2), 1.5, v(0.21, 0.002, 0.004), true)
+    grove(mut s, c, -10.5, 3.3, 7, true)
+    signpost(mut s, c, v(1.4, 0.0, -1.75), 0.03)
+    let x = 1.6 - 0.75 * (t - 78.0)
+    let left = 3.14159f32
+    let q = Pose { yaw: left, wag: 0.3 * std.f32.sin(t * 2.6), ..stride_at(t, v(x, 0.0, 0.0), 0.7) }
+    dug_up(mut s, c, q)
+    headless(mut s, c, Pose { at: q.at.add(v(0.35, 1.68, 0.0)), yaw: left, wag: 0.12, lift: -1.0 }, aloft(-1.0, 2.7 * glide(t, 81.2, 82.0)))
+    flat_dog(mut s, c, Pose { yaw: left, wag: 0.6 * std.f32.sin(t * 17.0), ..stride_at(t, v(x + 2.3, 0.0, 0.2), 1.05) })
+    c.cat.pose(mut s, Pose { yaw: left, shut: true, wag: 0.3 * std.f32.sin(t * 3.0), ..stride_at(t, v(x + 3.7, 0.0, 0.1), 1.4) })
+}
